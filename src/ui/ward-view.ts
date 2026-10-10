@@ -74,31 +74,32 @@ const BASE_ACTION: Record<ActionType, { label: string; caption: string }> = {
 
 const SKIP_ACTION = { label: "跳过", caption: "这只手不用了，什么都不做 · 1 只手" };
 
-const FLASH_PRIORITY: Array<[RegExp, string]> = [
-  [/^MISDIAGNOSIS/, "方向治反了 —— 他当场就没了"],
-  [/^DIED/, "有一个病人死了"],
-  [/^WINDOW_CLOSED/, "超过了抢救期限 —— 他带着残疾离开病房"],
-  [/^QUEUE_PRESSURE/, "走廊站不下了 —— 还在等的人病情都重了一级"],
-  [/^STABILIZE_INEFFECTIVE/, "治疗没有起作用 —— 这个人得先做检测"],
-  [/^BED_UNIT_EXPOSURE/, "这张床上还留着病菌 —— 刚住进来的人立刻沾上"],
-  [/^EXPOSURE_ESCALATE/, "有人被传染，病情加重了一级"],
-  [/^HAND_CONTAMINATED/, "你的手脏了 —— 接触不会传病的病人，就会把病传给他，先洗手"],
-  [/^ISOLATED/, "帘子挂上了 —— 他传不出去了"],
-  [/^STABILIZED/, "治疗过了，他的病情轻了一级"],
-  [/^DISCHARGED/, "他出院了，床位空出来了"],
-  [/^DETERIORATED/, "他的病情自己加重了一级"],
-  [/^ADMITTED/, "走廊里第一个人住进了床位"],
-  [/^SCANNED/, "检测完成，结果出来了"],
-  [/^HAND_WASHED/, "手洗干净了"],
-  [/^SKIPPED_HAND/, "这只手空过去了 —— 手全部用光，才会进入下一回合"],
-  [/^REJECTED/, "这一下没能做成"],
+/** 事件 → 横幅措辞与严重度：red 压过一切（死人/误诊），amber 是警告，green 是好消息。 */
+const FLASH_PRIORITY: Array<[RegExp, string, "red" | "amber" | "green" | "cyan"]> = [
+  [/^MISDIAGNOSIS/, "方向治反了 —— 他当场就没了", "red"],
+  [/^DIED/, "有一个病人死了", "red"],
+  [/^WINDOW_CLOSED/, "超过了抢救期限 —— 他带着残疾离开病房", "red"],
+  [/^QUEUE_PRESSURE/, "走廊站不下了 —— 还在等的人病情都重了一级", "amber"],
+  [/^STABILIZE_INEFFECTIVE/, "治疗没有起作用 —— 这个人得先做检测", "amber"],
+  [/^BED_UNIT_EXPOSURE/, "这张床上还留着病菌 —— 刚住进来的人立刻沾上", "amber"],
+  [/^EXPOSURE_ESCALATE/, "有人被传染，病情加重了一级", "amber"],
+  [/^HAND_CONTAMINATED/, "你的手脏了 —— 接触不会传病的病人，就会把病传给他，先洗手", "amber"],
+  [/^ISOLATED/, "帘子挂上了 —— 他传不出去了", "cyan"],
+  [/^STABILIZED/, "治疗过了，他的病情轻了一级", "cyan"],
+  [/^DISCHARGED/, "他出院了，床位空出来了", "green"],
+  [/^DETERIORATED/, "他的病情自己加重了一级", "amber"],
+  [/^ADMITTED/, "走廊里第一个人住进了床位", "cyan"],
+  [/^SCANNED/, "检测完成，结果出来了", "cyan"],
+  [/^HAND_WASHED/, "手洗干净了", "green"],
+  [/^SKIPPED_HAND/, "这只手空过去了 —— 手全部用光，才会进入下一回合", "cyan"],
+  [/^REJECTED/, "这一下没能做成", "amber"],
 ];
 
-function flashLabel(events: string[]): string {
-  for (const [re, msg] of FLASH_PRIORITY) {
-    if (events.some((e) => re.test(e))) return msg;
+function flashLabel(events: string[]): { text: string; sev: "red" | "amber" | "green" | "cyan" } {
+  for (const [re, msg, sev] of FLASH_PRIORITY) {
+    if (events.some((e) => re.test(e))) return { text: msg, sev };
   }
-  return "";
+  return { text: "", sev: "cyan" };
 }
 
 /** 每夜的开场插画（机制主题的静场氛围图，与 NIGHT_INTROS 一一对应）。 */
@@ -149,12 +150,23 @@ function tipHead(tip: TipView): string {
   return tip.subject ? `${tip.label}　${tip.subject}` : tip.label;
 }
 
+/** 动作演出的医生两帧：赶路（拎着急救箱大步走）与开抡（举着叩诊锤干活）。 */
+const DOCTOR_FRAMES = {
+  walk: "assets/art/sprites/doctor_walk.png",
+  work: "assets/art/sprites/doctor_work.png",
+};
+
 export class WardView {
   private state: GameState;
   private selectedBed: number | null = null;
   /** 手机端：患者详情弹卡只随「查看详情」打开，点床选中本身不弹。 */
   private detailOpen = false;
   private flash = "";
+  private flashSev: "red" | "amber" | "green" | "cyan" = "cyan";
+  /** 首次渲染打 enter 标记：床位依次浮入的开场动画只演一次。 */
+  private firstRender = true;
+  /** 动作演出播放中：期间的动作点击直接忽略，防止连点把两只手的演出叠在一起。 */
+  private busy = false;
   private introIndex: number | null = 0;
   private shownTips = new Set<string>();
   private pendingTip: { key: string; title: string; body: string } | null = null;
@@ -174,6 +186,7 @@ export class WardView {
   ) {
     this.state = createInitialState(levels[levelId]);
     this.introIndex = NIGHT_INTROS[levelId] ? 0 : null;
+    document.title = `八张床 · ${this.state.title}`;
   }
 
   mount(): void {
@@ -193,6 +206,11 @@ export class WardView {
     const keepScroll = prevScreen ? { top: prevScreen.scrollTop, left: prevScreen.scrollLeft } : null;
 
     const screen = el("div", { class: "screen" }, el("div", { class: "bg-art" }));
+    if (this.firstRender) {
+      // 只有真正进场的那一次播放「床位依次浮入」；之后每个动作的重渲染都静默
+      screen.classList.add("enter");
+      this.firstRender = false;
+    }
     const ward = el("div", { class: "ward" });
     screen.append(ward);
 
@@ -367,7 +385,7 @@ export class WardView {
 
   private drawFlash(): HTMLElement {
     const line = el("div", { class: "flash-line", text: this.flash || "" });
-    if (this.flash) line.classList.add("show");
+    if (this.flash) line.classList.add("show", this.flashSev);
     return line;
   }
 
@@ -403,12 +421,22 @@ export class WardView {
 
     const card = el("div", {
       class: `bed-card${selected ? " selected" : ""}${spotlight ? " spotlight" : ""}${isolated ? " isolated" : ""}`,
-      style: pos ? `--gc:${pos.col};--gr:${pos.row};` : "",
+      // --i 供首次进场的依次浮入动画排延迟；--gc/--gr 是桌面的显式落位
+      style: `${pos ? `--gc:${pos.col};--gr:${pos.row};` : ""}--i:${id};`,
+      "data-bed": String(id),
+      tabindex: this.introIndex == null && s.outcome === "ONGOING" ? "0" : null,
+      role: "button",
     });
     if (this.lastScanBed === id) card.classList.add("scanning");
     if (this.lastDischargeBed === id) card.classList.add("discharged");
     if (this.introIndex == null && s.outcome === "ONGOING") {
       card.addEventListener("click", () => this.selectBed(id));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          this.selectBed(id);
+        }
+      });
     }
 
     const head = el("div", { class: "bed-head" }, el("span", { class: "bed-no", text: `${id} 号床` }));
@@ -635,12 +663,18 @@ export class WardView {
         (intro?.highlight === "scan" && type === "SCAN");
       const { label, caption } =
         type === "STABILIZE" ? this.stabilizeButton() : BASE_ACTION[type];
+      // 禁用原因挂到原生提示上：悬停就能知道「为什么点不动」，不必先点一下挨一句骂
+      const why = !legal && this.introIndex == null
+        ? disabledReason(type, this.state, this.selectedBed)
+        : "";
 
       const btn = el(
         "button",
         {
           class: `action-btn${legal ? "" : " disabled"}${spotlight ? " spotlight" : ""}`,
           type: "button",
+          title: why || caption,
+          "data-action": type,
         },
         el("div", { class: "label", text: label }),
         el("div", { class: "caption", text: caption }),
@@ -703,7 +737,8 @@ export class WardView {
 
   private selectBed(id: number): void {
     play("click");
-    this.selectedBed = id;
+    // 再点一次已选中的床 = 取消选中（收回手重新看全场）
+    this.selectedBed = this.selectedBed === id ? null : id;
     this.detailOpen = false;
     this.flash = "";
     this.render();
@@ -896,14 +931,94 @@ export class WardView {
     return panel;
   }
 
+  /**
+   * 键盘通道（main.ts 全局转发）：
+   *   数字 1–8 选床；空格跳过一只手；Esc 收起详情卡/取消选中；
+   *   黑幕与各类弹窗里 Enter/空格 = 点主按钮。
+   */
+  handleKey(e: KeyboardEvent): void {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const target = e.target as HTMLElement | null;
+    // 焦点在按钮/输入框/床位卡上时，空格与回车交给它们自己的处理，不抢（床卡自己管选中）
+    if (
+      target &&
+      (target.tagName === "BUTTON" || target.tagName === "INPUT" || target.closest(".bed-card"))
+    )
+      return;
+
+    if (this.titleCard) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        this.dismissTitleCard();
+      }
+      return;
+    }
+    if (this.introIndex != null || this.state.outcome !== "ONGOING") {
+      if (e.key === "Enter" || e.key === " ") {
+        const b = this.root.querySelector<HTMLButtonElement>(".overlay-panel .primary-btn");
+        if (b) {
+          e.preventDefault();
+          b.click();
+        }
+      }
+      return;
+    }
+    if (/^[1-8]$/.test(e.key)) {
+      e.preventDefault();
+      this.selectBed(Number(e.key));
+      return;
+    }
+    if (e.key === "Escape") {
+      if (this.detailOpen) {
+        this.detailOpen = false;
+        this.render();
+      } else if (this.selectedBed != null) {
+        this.selectedBed = null;
+        this.flash = "";
+        this.render();
+      }
+      return;
+    }
+    if (e.key === " ") {
+      e.preventDefault();
+      if (this.state.ap > 0) this.dispatch({ type: "SKIP_HAND" });
+    }
+  }
+
   // ── 动作分发 ──────────────────────────────────────────────
 
+  /**
+   * 动作入口：先演出，后结算。
+   * 小人从动作按钮走向床位（约 0.27s），到位放动作光斑、床卡受击微动，
+   * 然后才真正 reduce —— 「做了什么」和「发生了什么」之间有了时间轴，
+   * 不再是点一下瞬间换一张静态图。全程 ≤ 0.5s，不拖谜题节奏；
+   * 系统开「减弱动态」时跳过演出直接结算。
+   */
   private dispatch(action: PlayerAction): void {
+    if (this.state.outcome !== "ONGOING" || this.introIndex != null || this.busy) return;
+    const calm =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm) {
+      this.applyAction(action);
+      return;
+    }
+    this.busy = true;
+    this.playActionFx(action, () => {
+      this.busy = false;
+      this.applyAction(action);
+    });
+  }
+
+  /** 真正的结算（原 dispatch 主体）：reduce → 横幅 → 音效 → 重渲染。 */
+  private applyAction(action: PlayerAction): void {
     if (this.state.outcome !== "ONGOING" || this.introIndex != null) return;
     const bedsBefore = { ...this.state.beds };
     const result = reduce(this.state, action);
     this.state = result.state;
-    this.flash = flashLabel(result.events);
+    const fl = flashLabel(result.events);
+    this.flash = fl.text;
+    this.flashSev = fl.sev;
     if (result.accepted && result.state.outcome === "WIN") {
       unlockNextNight(this.state.nightId);
     }
@@ -922,6 +1037,108 @@ export class WardView {
     }
     this.playSfxFor(result.events, this.state.outcome);
     this.render();
+  }
+
+  /**
+   * 整蛊邻居式三拍演出：
+   *   ① 小人从动作按钮跑到床位（0.27s）；
+   *   ② 到站开抡 —— 小人高频摇动、床卡跟着震、每拍迸一把火星（两拍，带轻敲音）；
+   *   ③ 噗 —— 一团烟雾散开，结算落地。
+   * 全程约 0.75s。急性子点一下屏幕任意处直接跳过演出；系统开「减弱动态」时
+   * 整段不播。fx 层挂在 body 上（position: fixed），与每次渲染整体重建的 .screen 互不干扰。
+   */
+  private playActionFx(action: PlayerAction, done: () => void): void {
+    const layer = el("div", { class: "fx-layer" });
+    const timers: number[] = [];
+    const after = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      for (const t of timers) window.clearTimeout(t);
+      layer.remove();
+      done();
+    };
+    // 急性子通道：点一下直接进结算
+    layer.addEventListener("click", finish);
+
+    // 目标床：ADMIT 自带 bedId，床位动作（检测/治疗/隔离）看当前选中；
+    // 洗手与跳过不挂床位，不走位
+    const targetBed =
+      action.type === "ADMIT"
+        ? action.bedId
+        : action.type === "SCAN" || action.type === "STABILIZE" || action.type === "ISOLATE"
+          ? this.selectedBed
+          : null;
+    const bedEl =
+      targetBed != null ? this.root.querySelector(`.bed-card[data-bed="${targetBed}"]`) : null;
+    const btnEl = this.root.querySelector(`.action-btn[data-action="${action.type}"]`);
+    const from = btnEl?.getBoundingClientRect();
+    const to = bedEl?.getBoundingClientRect();
+
+    // 洗手 / 跳过这类没有床位的动作：不放走位，短停一下就结算（节奏优先）
+    if (!to || !from) {
+      after(110, finish);
+      return;
+    }
+
+    const kind = action.type.toLowerCase();
+    // 落点：床卡上 1/3 处（病人胸口位置），敲打与烟雾都发生在这里
+    const ix = to.left + to.width / 2;
+    const iy = to.top + to.height / 3;
+
+    const nurse = el("div", { class: "fx-nurse" });
+    nurse.append(el("img", { src: DOCTOR_FRAMES.walk, alt: "" }));
+    const sx = from.left + from.width / 2 - 24;
+    const sy = from.top + from.height / 2 - 36;
+    nurse.style.left = `${sx}px`;
+    nurse.style.top = `${sy}px`;
+    layer.append(nurse);
+    document.body.append(layer);
+    // 先落位、下一帧再位移，transition 才会播出来
+    requestAnimationFrame(() => {
+      nurse.style.transform = `translate(${ix - 24 - sx}px, ${iy - 36 - sy}px)`;
+    });
+
+    // 一拍敲打：床卡震一下 + 敲音 + 一把火星四溅
+    const beat = () => {
+      bedEl?.classList.remove("fx-hit");
+      void (bedEl as HTMLElement | null)?.offsetWidth; // 强制回流，重触发震屏动画
+      bedEl?.classList.add("fx-hit");
+      play("tap");
+      for (let i = 0; i < 5; i++) {
+        const spark = el("span", { class: `fx-spark ${kind}` });
+        const ang = (Math.PI * 2 * i) / 5 + Math.random() * 0.9;
+        const dist = 13 + Math.random() * 13;
+        spark.style.left = `${ix}px`;
+        spark.style.top = `${iy}px`;
+        spark.style.setProperty("--dx", `${Math.cos(ang) * dist}px`);
+        spark.style.setProperty("--dy", `${Math.sin(ang) * dist - 9}px`);
+        layer.append(spark);
+      }
+    };
+
+    // ② 到站开抡：换成干活帧，两拍敲打
+    after(270, () => {
+      nurse.classList.add("fx-work");
+      nurse.querySelector("img")?.setAttribute("src", DOCTOR_FRAMES.work);
+      beat();
+    });
+    after(410, beat);
+
+    // ③ 噗 —— 烟雾散开，小人鞠躬退场
+    after(540, () => {
+      nurse.classList.remove("fx-work");
+      nurse.classList.add("fx-done");
+      const poof = el("div", { class: `fx-poof ${kind}` });
+      poof.style.left = `${ix}px`;
+      poof.style.top = `${iy}px`;
+      layer.append(poof);
+    });
+    after(750, () => {
+      bedEl?.classList.remove("fx-hit");
+      finish();
+    });
   }
 
   private playSfxFor(events: string[], outcome: string): void {
@@ -1071,6 +1288,8 @@ export class WardView {
                   this.outcomeStep = 0;
                   this.introIndex = NIGHT_INTROS[next] ? 0 : null;
                   this.titleCard = true;
+                  this.firstRender = true;
+                  document.title = `八张床 · ${this.state.title}`;
                   this.render();
                 },
               })

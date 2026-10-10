@@ -25,6 +25,9 @@
   --green: #5d8a72;
   --wall: #ecebe3;
   --floor-line: #e4e3d8;
+  --shadow-1: 0 1px 2px rgba(20, 35, 48, 0.07), 0 6px 18px rgba(20, 35, 48, 0.05);
+  --shadow-2: 0 2px 6px rgba(20, 35, 48, 0.09), 0 16px 36px rgba(20, 35, 48, 0.1);
+  --ring: 0 0 0 3px rgba(93, 159, 168, 0.22);
   --font-ui: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
   --font-display: "Iowan Old Style", Palatino, "Songti SC", serif;
 }
@@ -63,12 +66,13 @@ html, body {
   content: "";
   position: absolute;
   inset: 0;
+  /* 夜景要透出来：顶部罩得薄（看得见月亮与窗），往下渐厚（卡片区域保证可读） */
   background: linear-gradient(
     180deg,
-    rgba(244, 243, 238, 0.58) 0%,
-    rgba(242, 240, 233, 0.85) 42%,
-    rgba(232, 232, 229, 0.93) 70%,
-    rgba(212, 219, 221, 0.97) 100%
+    rgba(244, 243, 238, 0.34) 0%,
+    rgba(242, 240, 233, 0.72) 42%,
+    rgba(232, 232, 229, 0.88) 70%,
+    rgba(214, 220, 222, 0.95) 100%
   );
 }
 
@@ -80,6 +84,12 @@ html, body {
   background-image: url("/assets/art/illustrations/title_ward_moon.jpg");
   background-size: cover;
   background-position: center;
+  /* 缓慢的推近漂移，让菜单背景「活」起来（reduced-motion 下关闭） */
+  animation: bgDrift 48s ease-in-out infinite alternate;
+}
+@keyframes bgDrift {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
 }
 .menu-bg::after {
   content: "";
@@ -112,6 +122,7 @@ html, body {
   color: #f4f3ee;
   letter-spacing: 0.08em;
   text-shadow: 0 2px 14px rgba(10, 20, 30, 0.6);
+  animation: riseIn 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
 .menu .subtitle {
@@ -119,6 +130,12 @@ html, body {
   font-size: 15px;
   letter-spacing: 0.42em;
   color: rgba(244, 243, 238, 0.75);
+  animation: riseIn 0.55s 0.1s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
 }
 
 .menu .intro {
@@ -183,10 +200,24 @@ html, body {
   font-size: 16.5px;
   color: #f4f3ee;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  animation: menuIn 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
-.menu-item:hover { border-color: var(--cyan); background: rgba(20, 36, 50, 0.68); box-shadow: 0 2px 14px rgba(93, 159, 168, 0.25); transform: translateY(-1px); }
+/* 依次浮入：列表像排班表一样一项一项亮起来 */
+.menu-item:nth-child(1) { animation-delay: 0.16s; }
+.menu-item:nth-child(2) { animation-delay: 0.22s; }
+.menu-item:nth-child(3) { animation-delay: 0.28s; }
+.menu-item:nth-child(4) { animation-delay: 0.34s; }
+.menu-item:nth-child(5) { animation-delay: 0.4s; }
+.menu-item:nth-child(6) { animation-delay: 0.46s; }
+.menu-item:nth-child(7) { animation-delay: 0.52s; }
+@keyframes menuIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.menu-item:hover { border-color: var(--cyan); background: rgba(20, 36, 50, 0.72); box-shadow: 0 6px 22px rgba(93, 159, 168, 0.3); transform: translateY(-2px); }
 .menu-item:active { transform: scale(0.985); }
+.menu-item:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .menu-item .no {
   font-family: var(--font-display);
   font-size: 20px;
@@ -194,7 +225,12 @@ html, body {
   min-width: 34px;
 }
 .menu-item .t { flex: 1; min-width: 0; line-height: 1.4; }
-.menu-item.locked { opacity: 0.55; cursor: default; }
+/* 动画终帧的 opacity 会压过 class 上的 0.55，锁定项要走自己的终帧 */
+.menu-item.locked { opacity: 0.55; cursor: default; animation-name: menuInLocked; }
+@keyframes menuInLocked {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 0.55; transform: none; }
+}
 .menu-item.locked:hover { transform: none; box-shadow: none; border-color: rgba(244, 243, 238, 0.18); background: rgba(14, 26, 38, 0.55); }
 .menu-item .lock { margin-left: auto; flex: none; font-size: 11.5px; color: rgba(244, 243, 238, 0.55); }
 
@@ -229,8 +265,10 @@ html, body {
 .ward { display: flex; flex-direction: column; min-height: 100%; }
 
 .topbar {
-  position: relative;
-  z-index: 5;
+  /* 吸附在滚动口顶部：往下翻床的时候，回合与手始终钉在视野里 */
+  position: sticky;
+  top: 0;
+  z-index: 15;
   /* 与病房主区同一套两列网格：左格压在病房列上，右格压在右栏列上 */
   display: grid;
   grid-template-columns: minmax(0, 1fr) 330px;
@@ -239,7 +277,11 @@ html, body {
   max-width: 1240px;
   margin: 0 auto;
   width: 100%;
-  padding: 20px 26px 8px;
+  padding: 14px 26px 10px;
+  background: rgba(244, 243, 238, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(215, 216, 210, 0.65);
 }
 
 /* 左格：回合贴左、手贴病房右缘 —— 与病房地板左右边缘对齐 */
@@ -284,15 +326,23 @@ html, body {
 .link-btn:hover { color: var(--navy); }
 
 .flash-line {
-  min-height: 22px;
+  min-height: 24px;
   padding: 0 22px;
   font-size: 14px;
   color: var(--cyan);
+  text-align: center;
   opacity: 0;
 }
-.flash-line.show { animation: flashFade 2.4s ease forwards; }
+/* 事件横幅按严重程度上色：死人/误诊必须第一眼就压过普通提示 */
+.flash-line.red { color: var(--red); font-weight: 600; }
+.flash-line.amber { color: var(--amber-ink); font-weight: 600; }
+.flash-line.green { color: var(--green); font-weight: 600; }
+.flash-line.show { animation: flashFade 2.6s ease forwards; }
 @keyframes flashFade {
-  0% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
+  0% { opacity: 0; transform: translateY(-3px); }
+  6% { opacity: 1; transform: none; }
+  72% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* ── 主区：左病房 + 右信息栏 ──────────────────────────────── */
@@ -317,6 +367,7 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 20px 20px 14px;
+  box-shadow: var(--shadow-1);
 }
 
 /* 病房地板网格：两排床。帘幕直接盖在床卡上，不再有轨缝格。 */
@@ -336,17 +387,33 @@ html, body {
   cursor: pointer;
   min-width: 0;
   min-height: 0;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 /* 桌面显式落位（CSS 变量由 ward-view 写入；手机媒体查询不启用，回到自动流式） */
 @media (min-width: 900px) {
   .bed-card { grid-column: var(--gc); grid-row: var(--gr); }
 }
-.bed-card:hover { border-color: var(--cyan); }
+.bed-card:hover { border-color: var(--cyan); transform: translateY(-2px); box-shadow: var(--shadow-2); }
+.bed-card:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .bed-card.selected,
 .bed-card.spotlight {
   border: 2px solid var(--cyan);
-  box-shadow: 0 0 0 3px rgba(93, 159, 168, 0.15);
+  box-shadow: var(--ring), var(--shadow-2);
+}
+/* 首次进病房：床位一张一张浮上来（只在 .screen.enter 下生效一次） */
+.screen.enter .bed-card {
+  animation: cardIn 0.42s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.screen.enter .topbar,
+.screen.enter .corridor,
+.screen.enter .side-panel,
+.screen.enter .actions-wrap {
+  animation: riseIn 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: none; }
 }
 
 /* 隔离帘幕：半透明青纱盖在床画面上，竖褶 + 顶部帘轨杆，患者仍隐约可见 */
@@ -385,9 +452,9 @@ html, body {
   width: 12px; height: 12px; border-radius: 50%;
   margin-left: auto; flex: none;
 }
-.lamp.a0 { background: var(--green); }
-.lamp.a1 { background: var(--amber); animation: pulseSlow 1.9s ease-in-out infinite; }
-.lamp.a2 { background: var(--red); animation: pulseFast 0.96s ease-in-out infinite; }
+.lamp.a0 { background: var(--green); box-shadow: 0 0 6px rgba(93, 138, 114, 0.5); }
+.lamp.a1 { background: var(--amber); box-shadow: 0 0 8px rgba(197, 155, 74, 0.65); animation: pulseSlow 1.9s ease-in-out infinite; }
+.lamp.a2 { background: var(--red); box-shadow: 0 0 10px rgba(185, 85, 85, 0.7); animation: pulseFast 0.96s ease-in-out infinite; }
 @keyframes pulseSlow { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes pulseFast { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
@@ -489,6 +556,7 @@ html, body {
   border-radius: 16px;
   padding: 14px 18px;
   overflow: hidden;
+  box-shadow: var(--shadow-1);
 }
 .corridor .queue-art {
   position: absolute;
@@ -525,7 +593,10 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 10px;
+  box-shadow: var(--shadow-1);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
+.queue-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); }
 .queue-card.first { border: 2px solid var(--cyan); }
 .queue-card .name { font-size: 13px; color: var(--navy); overflow-wrap: anywhere; }
 .queue-card .sub { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--muted); }
@@ -543,9 +614,11 @@ html, body {
   z-index: 20;
   display: flex;
   justify-content: center;
-  background: rgba(245, 243, 238, 0.98);
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -8px 26px rgba(20, 35, 48, 0.09);
+  background: rgba(245, 243, 238, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(215, 216, 210, 0.75);
+  box-shadow: 0 -10px 30px rgba(20, 35, 48, 0.1);
   padding: 12px 26px calc(12px + env(safe-area-inset-bottom));
 }
 .actions {
@@ -566,15 +639,17 @@ html, body {
   text-align: center;
   cursor: pointer;
   font-family: inherit;
-  transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: var(--shadow-1);
+  transition: transform 0.1s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   /* 按钮被网格拉成同高后，浏览器默认会把内容垂直居中 —— 显式钉回顶部 */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
 }
-.action-btn:hover { border-color: var(--cyan); box-shadow: 0 2px 10px rgba(93, 159, 168, 0.16); }
+.action-btn:hover { border-color: var(--cyan); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(93, 159, 168, 0.22); }
 .action-btn:active { transform: scale(0.97); }
+.action-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .action-btn .label { font-size: 16px; color: var(--navy); }
 .action-btn .caption {
   margin-top: 4px;
@@ -582,16 +657,18 @@ html, body {
   color: var(--muted);
   line-height: 1.5;
 }
-.action-btn.disabled { border-color: var(--border); cursor: not-allowed; }
+.action-btn.disabled { border-color: var(--border); cursor: not-allowed; box-shadow: none; }
+.action-btn.disabled:hover { transform: none; box-shadow: none; border-color: var(--border); }
 .action-btn.disabled .label { color: var(--muted); }
 .action-btn.disabled:active { transform: none; }
-.action-btn.spotlight { border: 2px solid var(--cyan); box-shadow: 0 0 0 3px rgba(93, 159, 168, 0.15); }
+.action-btn.spotlight { border: 2px solid var(--cyan); box-shadow: var(--ring), var(--shadow-1); }
 
 /* ── 一次性贴士横幅（贴病房列顶部，随滚动吸附，任何位置都看得见） ── */
 
 .tip-toast-wrap {
   position: sticky;
-  top: 10px;
+  /* 顶栏吸附后高约 64px，贴士要贴在它下面而不是盖上去 */
+  top: 78px;
   z-index: 25;
   display: flex;
   justify-content: center;
@@ -635,6 +712,7 @@ html, body {
   padding: 18px 20px;
   font-size: 13px;
   line-height: 1.7;
+  box-shadow: var(--shadow-1);
 }
 .side-panel h3 {
   display: flex;
@@ -675,7 +753,12 @@ html, body {
   padding: 20px;
   overflow: auto;
 }
-.overlay.dim { background: rgba(23, 43, 58, 0.5); animation: fadeIn 0.3s ease; }
+.overlay.dim {
+  background: rgba(23, 43, 58, 0.48);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: fadeIn 0.3s ease;
+}
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* ── 进关黑幕标题：黑底居中，约 2.4 秒自动淡出，点击可跳过 ── */
@@ -699,6 +782,8 @@ html, body {
   font-weight: 600;
   letter-spacing: 0.14em;
   color: #f4f3ee;
+  text-shadow: 0 0 26px rgba(93, 159, 168, 0.3), 0 2px 16px rgba(0, 0, 0, 0.55);
+  animation: riseIn 0.5s 0.08s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 .title-intro .title-name {
   margin-top: 10px;
@@ -706,6 +791,7 @@ html, body {
   font-size: clamp(19px, 2.6vw, 26px);
   letter-spacing: 0.3em;
   color: var(--cyan);
+  animation: riseIn 0.5s 0.22s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 .title-intro .title-goal {
   margin-top: 26px;
@@ -715,7 +801,19 @@ html, body {
   font-size: 13px;
   line-height: 1.85;
   color: rgba(244, 243, 238, 0.55);
+  animation: riseIn 0.5s 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
+/* 底部细进度条：告诉玩家黑幕会自己退场（2.4s 与 JS 的自动关闭同拍） */
+.title-intro::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: 0;
+  height: 2px;
+  background: var(--cyan);
+  opacity: 0.7;
+  animation: titleProgress 2.4s linear both;
+}
+@keyframes titleProgress { from { width: 0; } to { width: 100%; } }
 
 .overlay-panel {
   background: var(--surface);
@@ -759,9 +857,12 @@ html, body {
   font-size: 17px;
   font-family: inherit;
   cursor: pointer;
+  transition: transform 0.1s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
-.primary-btn:hover { background: #23405a; }
+.primary-btn:hover { background: #23405a; box-shadow: 0 6px 18px rgba(23, 43, 58, 0.28); transform: translateY(-1px); }
 .primary-btn:active { transform: scale(0.97); }
+.primary-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.link-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
 /* 结算：两步弹窗，与开场贴士共用同一套 overlay-panel 骨架 */
 .result-pop { width: min(640px, 100%); }
@@ -835,7 +936,8 @@ html, body {
   /* 走廊挪到最上面：床不需要一屏看完，等床的人先看到（贴士横幅在它之上） */
   .ward-col { display: flex; }
   .corridor { order: -1; }
-  .tip-toast-wrap { order: -2; top: 6px; }
+  /* 手机顶栏折行后高约 123px，贴士横幅吸附点跟着下移 */
+  .tip-toast-wrap { order: -2; top: 130px; }
 
   /* 贴士横幅三段改比例：标题与角标收窄，长正文占大头（原来两侧挤占，看着像等分） */
   .tip-toast { gap: 10px; padding: 9px 12px; }
@@ -857,6 +959,9 @@ html, body {
 
   .bed-art { height: 96px; }
   .bed-complaint { font-size: 15px; }
+
+  /* 走廊配图在窄屏上太抢戏：缩小、再淡一点 */
+  .corridor .queue-art { width: 130px; height: 130px; right: -14px; top: -22px; opacity: 0.35; }
 
   .hand-icon { width: 34px; height: 34px; }
 
@@ -939,7 +1044,103 @@ html, body {
     gap: 7px;
     max-width: none;
   }
-  .action-btn { padding: 7px 6px 6px; }
+  /* 触控目标 ≥44px（Apple HIG 下限），原来 36px 偏小 */
+  .action-btn { padding: 11px 6px 10px; }
   .action-btn .label { font-size: 15px; }
   .action-btn .caption { display: none; }
+}
+
+/* ── 动作演出：小人跑到床位 → 开抡敲打（火星四溅）→ 噗一团烟 ── */
+
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  /* 整层可点：急性子点一下直接跳过演出 */
+  cursor: pointer;
+}
+.fx-nurse {
+  position: absolute;
+  /* 床卡约 220px 高，医生站旁边约 72px（≈ 床卡 1/3，真人比例感） */
+  width: 48px;
+  height: 72px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(20, 35, 48, 0.35));
+  transition: transform 0.27s cubic-bezier(0.35, 0.6, 0.35, 1), opacity 0.18s ease;
+}
+.fx-nurse img { width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 90%; }
+/* 赶路的小碎步 */
+.fx-nurse img { animation: nurseBob 0.22s ease-in-out infinite; }
+@keyframes nurseBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+/* 到站开抡：高频率、小角度地摇动，像抡着叩诊锤敲打 */
+.fx-nurse.fx-work img { animation: nurseWhack 0.13s ease-in-out infinite; }
+@keyframes nurseWhack {
+  0%, 100% { transform: rotate(-9deg) translateY(0); }
+  50% { transform: rotate(7deg) translateY(-2px); }
+}
+/* 干完活鞠躬退场 */
+.fx-nurse.fx-done { opacity: 0; }
+.fx-nurse.fx-done img { animation: none; }
+
+/* 火星：从敲打点向四周迸开 */
+.fx-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: var(--amber);
+  box-shadow: 0 0 5px rgba(197, 155, 74, 0.8);
+  animation: sparkFly 0.34s ease-out forwards;
+}
+.fx-spark.stabilize { background: var(--green); box-shadow: 0 0 5px rgba(93, 138, 114, 0.8); }
+.fx-spark.scan { background: var(--cyan); box-shadow: 0 0 5px rgba(93, 159, 168, 0.8); }
+.fx-spark.isolate { background: var(--cyan); box-shadow: 0 0 5px rgba(93, 159, 168, 0.8); }
+.fx-spark.admit { background: var(--navy); box-shadow: 0 0 5px rgba(23, 43, 58, 0.6); }
+@keyframes sparkFly {
+  from { transform: translate(0, 0) scale(1); opacity: 1; }
+  to { transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.3); opacity: 0; }
+}
+
+/* 噗：一团烟从敲打点散开 */
+.fx-poof {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(236, 235, 227, 0.95) 0%, rgba(190, 195, 190, 0.55) 55%, rgba(190, 195, 190, 0) 75%);
+  animation: poofOut 0.3s ease-out forwards;
+}
+.fx-poof.stabilize { background: radial-gradient(circle, rgba(228, 240, 232, 0.95) 0%, rgba(93, 138, 114, 0.4) 55%, rgba(93, 138, 114, 0) 75%); }
+.fx-poof.scan, .fx-poof.isolate { background: radial-gradient(circle, rgba(226, 240, 242, 0.95) 0%, rgba(93, 159, 168, 0.4) 55%, rgba(93, 159, 168, 0) 75%); }
+@keyframes poofOut {
+  from { transform: scale(0.3); opacity: 1; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+
+/* 床卡跟着震：每一拍都抖一下（.fx-hit 摘掉再加，动画就重播） */
+.bed-card.fx-hit { animation: bedHit 0.16s ease; }
+@keyframes bedHit {
+  0% { transform: translate(0, 0); }
+  30% { transform: translate(-1.5px, 1px) rotate(-0.4deg); }
+  65% { transform: translate(1.5px, -0.5px) rotate(0.4deg); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ── 无障碍：系统「减弱动态效果」时关掉全部动画 ───────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .menu-bg { animation: none; }
 }

@@ -15,7 +15,11 @@ import { WardView } from "./ui/ward-view";
 
 const root = document.getElementById("app")!;
 
+/** 当前在玩的病房视图（菜单里为 null）——键盘事件全局转发给它。 */
+let currentWard: WardView | null = null;
+
 function showMenu(): void {
+  currentWard = null;
   renderMenu(root, openLevel);
 }
 
@@ -30,19 +34,27 @@ function exitToMenu(): void {
 
 function openLevel(levelId: string): void {
   history.pushState({ level: levelId }, "", `?level=${levelId}`);
-  new WardView(root, levelId, exitToMenu).mount();
+  currentWard = new WardView(root, levelId, exitToMenu);
+  currentWard.mount();
 }
 
 window.addEventListener("popstate", () => {
   const r = routeFromParams();
-  if (r.levelId) new WardView(root, r.levelId, exitToMenu).mount();
-  else showMenu();
+  if (r.levelId) {
+    currentWard = new WardView(root, r.levelId, exitToMenu);
+    currentWard.mount();
+  } else {
+    showMenu();
+  }
 });
+
+window.addEventListener("keydown", (e) => currentWard?.handleKey(e));
 
 const route = routeFromParams();
 if (route.levelId) {
   // 深链接/刷新直达：不设历史标记，「返回」走原地清参，不会误退出去
-  new WardView(root, route.levelId, exitToMenu).mount();
+  currentWard = new WardView(root, route.levelId, exitToMenu);
+  currentWard.mount();
 } else {
   showMenu();
 }

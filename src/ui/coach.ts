@@ -149,8 +149,8 @@ export const NIGHT_INTROS: Record<string, IntroCard[]> = {
   ],
   "night-05": [
     {
-      title: "8 个人，9 个回合",
-      body: "每回合 3 只手，一共 27 手。这 8 个人必须全部出院 —— 有一个人没送走，这一夜就得重来。",
+      title: "8 个人，8 个回合",
+      body: "每回合 3 只手，一共 24 手。这 8 个人必须全部出院 —— 有一个人没送走，这一夜就得重来。",
       highlight: "turns",
     },
     {
@@ -247,7 +247,7 @@ export function coachHint(state: GameState, selectedBed: number | null): CoachHi
       return {
         title: "他这一回合结束就要加重",
         tipKey: "risk",
-        body: `旁边床传过来的病气，加上这一次正好让他「被传染的风险」满格 —— 他会当场加重一级。现在把他治好，或者花 1 只手把旁边那个会传病的人隔离。`,
+        body: `旁边床传过来的病菌，加上这一次正好让他「被传染的风险」满格 —— 他会当场加重一级。现在把他治好，或者花 1 只手把旁边那个会传病的人隔离。`,
         highlight: "stabilize",
         highlightBed: p.bedId ?? undefined,
       };
@@ -255,7 +255,7 @@ export function coachHint(state: GameState, selectedBed: number | null): CoachHi
     return {
       title: "这个回合结束就有人要加重",
       tipKey: "risk",
-      body: `点 ${p.bedId} 号床。旁边床这个回合传过来的病气，正好让他的「被传染的风险」满格 —— 他会当场加重一级。`,
+      body: `点 ${p.bedId} 号床。旁边床这个回合传过来的病菌，正好让他的「被传染的风险」满格 —— 他会当场加重一级。`,
       highlight: "bed",
       highlightBed: p.bedId ?? undefined,
     };

@@ -55,7 +55,7 @@ export function renderMenu(root: HTMLElement, onPick: (levelId: string) => void)
       el("span", { class: "t", text: levels[levelId].title }),
       unlocked ? null : el("span", { class: "lock", text: "未解锁" }),
       isHero
-        ? el("div", { class: "menu-item-desc" }, el("div", { text: "这一夜病房里没有病人，专门给你练手。" }))
+        ? el("div", { class: "menu-item-desc" }, el("div", { text: "教学夜：4 个失血的病人，没有传染、没有检测 —— 这一夜只练基本功。" }))
         : null,
       isHero
         ? el("div", { class: "menu-item-desc" }, el("div", { text: "先点一张床，再点下面的按钮：每回合 3 只手，用完才前进。" }))

@@ -8,6 +8,7 @@
  */
 export type SfxName =
   | "click"
+  | "tap"
   | "admit"
   | "scan"
   | "treat"
@@ -78,6 +79,11 @@ export function play(name: SfxName): void {
   switch (name) {
     case "click":
       tone(880, 0.045, { type: "triangle", gain: 0.03 });
+      break;
+    // 演出里的敲打声：短促、发木，像小锤敲在床栏上
+    case "tap":
+      tone(1240, 0.028, { type: "square", gain: 0.022 });
+      tone(430, 0.04, { type: "triangle", gain: 0.03, at: 0.008 });
       break;
     case "admit":
       tone(520, 0.07, { type: "triangle", gain: 0.05 });
