@@ -29,9 +29,10 @@ cp "$MAIN/vitest.config.ts" "$OSS/vitest.config.ts"
 
 echo "→ 处理结构差异：src/game/progress.ts → src/progress.ts"
 cp "$MAIN/src/game/progress.ts" "$OSS/src/progress.ts"
-sed -i '' 's|from "../levels"|from "./levels"|' "$OSS/src/progress.ts"
-sed -i '' 's|from "\.\./game/progress"|from "../progress"|g' "$OSS/src/ui/ward-view.ts" "$OSS/src/ui/menu-view.ts"
-sed -i '' 's|from "\.\./src/game/progress"|from "../src/progress"|' "$OSS/tests/progress.test.ts"
+sed -i.bak 's|from "../levels"|from "./levels"|' "$OSS/src/progress.ts"
+sed -i.bak 's|from "\.\./game/progress"|from "../progress"|g' "$OSS/src/ui/ward-view.ts" "$OSS/src/ui/menu-view.ts"
+sed -i.bak 's|from "\.\./src/game/progress"|from "../src/progress"|' "$OSS/tests/progress.test.ts"
+find "$OSS/src" "$OSS/tests" -name "*.bak" -delete
 
 echo "→ 校验（tsc + 测试）"
 npm --prefix "$OSS" run verify >/dev/null 2>&1 || {

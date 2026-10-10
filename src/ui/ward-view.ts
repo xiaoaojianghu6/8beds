@@ -33,6 +33,7 @@ import { countdown, countdownText, exposureStatus } from "./forecast";
 import { buildReview, type Review } from "./review";
 import { resolveTips, TIP_DISCLAIMER, TIP_SEGMENT_ORDER, type TipView } from "./tips";
 import { isMuted, play, toggleMuted, type SfxName } from "./sfx";
+import { criticalReady } from "./preload";
 import { nextNightId, unlockNextNight } from "../progress";
 import { el } from "./dom";
 
@@ -526,7 +527,8 @@ export class WardView {
     const s = this.state;
     const hi = hint.highlight === "queue";
     const limit = s.queueLimit;
-    const over = limit != null && s.queue.length >= limit;
+    // 与 reducer 同口径：超员（> limit）才触发走廊压力，满员不触发 —— 别让 UI 谎报军情
+    const over = limit != null && s.queue.length > limit;
     const label =
       limit != null
         ? `走廊（等着安排床位）　已经站了 ${s.queue.length} / ${limit} 个人${
@@ -1171,7 +1173,9 @@ export class WardView {
 
   // ── 覆盖层：黑幕标题开场 ──────────────────────────────────
 
-  /** 进关黑幕：黑底居中「夜 04 / 标题 / 目标」，约 2 秒后自动淡出进病房，点击可跳过。 */
+  /** 进关黑幕：黑底居中「夜 04 / 标题 / 目标」。至少播 1.6s，但会等到
+      关键素材（病房底图、床、患者、医生、当夜插画）下载解码完才退场，
+      上限 6s 兜底 —— 不让玩家对着一块块往外蹦的图片操作。 */
   private drawTitleCard(): HTMLElement {
     const s = this.state;
     const overlay = el(
@@ -1183,9 +1187,23 @@ export class WardView {
         class: "title-goal",
         text: `目标：${s.totalPatients} 个人全部出院 · 死 1 个人，或者回合用完还有人留在病房里，就算失败`,
       }),
+      el("div", { class: "title-loading", text: "正在准备病房…" }),
     );
     overlay.addEventListener("click", () => this.dismissTitleCard());
-    window.setTimeout(() => this.dismissTitleCard(), 2400);
+    const MIN_MS = 1600;
+    const MAX_MS = 6000;
+    const t0 = Date.now();
+    const art = NIGHT_ART[s.nightId];
+    const ready = Promise.race([
+      criticalReady(art ? [art] : []),
+      new Promise((r) => window.setTimeout(r, MAX_MS)),
+    ]);
+    void ready.then(() => {
+      const node = this.root.querySelector(".title-intro .title-loading");
+      if (node) node.textContent = "点一下开始";
+      const wait = Math.max(0, MIN_MS - (Date.now() - t0));
+      window.setTimeout(() => this.dismissTitleCard(), wait);
+    });
     return overlay;
   }
 

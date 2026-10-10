@@ -242,6 +242,14 @@ html, body {
   cursor: pointer;
   user-select: none;
 }
+/* 资源加载进度：贴在标语下面，不抢戏 */
+.menu-load {
+  margin-top: 10px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(244, 243, 238, 0.4);
+  animation: loadingPulse 1.6s ease-in-out infinite;
+}
 .dev-badge {
   position: fixed;
   top: 14px;
@@ -803,17 +811,19 @@ html, body {
   color: rgba(244, 243, 238, 0.55);
   animation: riseIn 0.5s 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
-/* 底部细进度条：告诉玩家黑幕会自己退场（2.4s 与 JS 的自动关闭同拍） */
-.title-intro::after {
-  content: "";
+/* 底部加载提示：等资源时呼吸闪，好了变「点一下开始」 */
+.title-intro .title-loading {
   position: absolute;
-  left: 0; bottom: 0;
-  height: 2px;
-  background: var(--cyan);
-  opacity: 0.7;
-  animation: titleProgress 2.4s linear both;
+  bottom: 5vh;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: rgba(244, 243, 238, 0.45);
+  animation: loadingPulse 1.6s ease-in-out infinite;
 }
-@keyframes titleProgress { from { width: 0; } to { width: 100%; } }
+@keyframes loadingPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
 
 .overlay-panel {
   background: var(--surface);

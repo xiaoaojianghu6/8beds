@@ -8,6 +8,7 @@ import { levels, nightOrder } from "../levels";
 import { isDevMode, isNightUnlocked, setDevMode } from "../progress";
 import { play } from "./sfx";
 import { el } from "./dom";
+import { isFullyLoaded, onProgress } from "./preload";
 
 export function routeFromParams(): { levelId: string | null; handled: boolean } {
   try {
@@ -75,6 +76,18 @@ export function renderMenu(root: HTMLElement, onPick: (levelId: string) => void)
 
   // 彩蛋：连点标语 5 次 = 开发者模式开关（不用记 URL）
   const footer = el("div", { class: "menu-footer", text: "八张床 · 一个夜班 · 手只有这么多" });
+  // 资源加载进度：菜单停留期间素材在后台下载解码，给个不抢戏的提示
+  const loadHint = el("div", { class: "menu-load" });
+  if (!isFullyLoaded()) {
+    loadHint.textContent = "正在准备病房…";
+    onProgress((doneN, total) => {
+      if (doneN >= total) {
+        loadHint.remove();
+      } else {
+        loadHint.textContent = `正在准备病房… ${Math.round((doneN / total) * 100)}%`;
+      }
+    });
+  }
   let taps = 0;
   let resetTimer: number | undefined;
   footer.addEventListener("click", () => {
@@ -107,6 +120,7 @@ export function renderMenu(root: HTMLElement, onPick: (levelId: string) => void)
       el("p", { class: "subtitle", text: "8 BEDS" }),
       list,
       footer,
+      loadHint,
     ),
   );
 

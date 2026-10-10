@@ -12,6 +12,10 @@
 import "./ui/app.css";
 import { routeFromParams, renderMenu } from "./ui/menu-view";
 import { WardView } from "./ui/ward-view";
+import { startPreload } from "./ui/preload";
+
+// 模块加载那一刻就开始拉图 —— 玩家看菜单的几秒钟，病房素材已经在下载解码了
+startPreload();
 
 const root = document.getElementById("app")!;
 
