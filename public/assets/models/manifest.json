@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "assets": {
+    "bed_frame": { "enabled": true, "url": "/assets/models/bed_frame.glb" },
+    "nurse_station": { "enabled": true, "url": "/assets/models/nurse_station.glb" },
+    "window_frame": { "enabled": true, "url": "/assets/models/window_frame.glb" },
+    "double_door": { "enabled": true, "url": "/assets/models/double_door.glb" },
+    "waiting_bench": { "enabled": true, "url": "/assets/models/waiting_bench.glb" },
+    "wall_clock": { "enabled": true, "url": "/assets/models/wall_clock.glb" },
+    "iv_stand": { "enabled": true, "url": "/assets/models/iv_stand.glb" },
+    "doctor": { "enabled": false, "url": "/assets/models/doctor.glb" },
+    "patient_generic": { "enabled": false, "url": "/assets/models/patient_generic.glb" },
+    "patient_fever": { "enabled": false, "url": "/assets/models/patient_fever.glb" },
+    "patient_trauma": { "enabled": false, "url": "/assets/models/patient_trauma.glb" },
+    "patient_critical": { "enabled": false, "url": "/assets/models/patient_critical.glb" }
+  }
+}

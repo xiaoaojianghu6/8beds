@@ -1,0 +1,48 @@
+# 圆润现代医疗病床框架（升级版 Sculta-Pipe, Z-up, 米制）
+# 强调多段圆角倒角、弧形握把、温润哑光漆面与床头一体化圆角夜灯柜。
+
+_m_dark = (0.20, 0.27, 0.34)
+_m_steel = (0.48, 0.59, 0.68)
+_m_cream = (0.78, 0.80, 0.78)
+_m_teal = (0.34, 0.64, 0.68)
+_m_wood = (0.64, 0.46, 0.31)
+_m_brass = (0.86, 0.68, 0.38)
+_m_lamp = (1.0, 0.86, 0.58)
+
+# 4 个圆润脚轮与轮叉
+_wheel_pts = [(-0.38, -0.66), (0.38, -0.66), (-0.38, 0.66), (0.38, 0.66)]
+wheels = union([cyl(0.056, 0.044, segs=20, axis="x") | move(x, y, 0.056) for (x, y) in _wheel_pts]) | mat("rubber", color=_m_dark, metallic=0.1, roughness=0.78)
+casters = union([cyl(0.042, 0.085, segs=16) | move(x, y, 0.125) for (x, y) in _wheel_pts]) | mat("dark_metal", color=_m_dark, metallic=0.55, roughness=0.38)
+
+# 圆角底盘钢架与液压立柱
+_base_left = box(0.068, 1.38, 0.056) | bevel("outer_rim", 0.018, segs=3) | move(-0.38, 0, 0.175)
+_base_right = box(0.068, 1.38, 0.056) | bevel("outer_rim", 0.018, segs=3) | move(0.38, 0, 0.175)
+_base_cross_a = box(0.80, 0.072, 0.054) | bevel("outer_rim", 0.015, segs=2) | move(0, -0.42, 0.175)
+_base_cross_b = box(0.80, 0.072, 0.054) | bevel("outer_rim", 0.015, segs=2) | move(0, 0.42, 0.175)
+_col_a = cyl(0.046, 0.24, segs=18) | move(0, -0.34, 0.30)
+_col_b = cyl(0.046, 0.24, segs=18) | move(0, 0.34, 0.30)
+chassis = union([_base_left, _base_right, _base_cross_a, _base_cross_b, _col_a, _col_b]) | mat("chassis_steel", color=_m_dark, metallic=0.52, roughness=0.40)
+
+# 柔圆倒角床板托盘与四角防撞滚轮
+_deck_main = box(1.00, 1.64, 0.072) | bevel("outer_rim", 0.024, segs=3) | move(0, 0, 0.388)
+_bumper_pts = [(-0.49, -0.80), (0.49, -0.80), (-0.49, 0.80), (0.49, 0.80)]
+_bumpers = union([cyl(0.048, 0.038, segs=16) | move(x, y, 0.39) for (x, y) in _bumper_pts])
+deck = union([_deck_main, _bumpers]) | mat("frame_steel", color=_m_steel, metallic=0.38, roughness=0.42)
+
+# 圆角床头板（暖白烤漆 + 柔和木纹青灰镶板 + 圆角握把孔）
+_hb_raw = box(1.04, 0.076, 0.57) | bevel("outer_rim", 0.032, segs=3) | move(0, 0.80, 0.675)
+_hb_cut = box(0.48, 0.14, 0.072) | bevel("outer_rim", 0.026, segs=3) | move(0, 0.80, 0.845)
+headboard = (_hb_raw | cut(_hb_cut)) | mat("board_cream", color=_m_cream, metallic=0.06, roughness=0.46)
+headboard_inlay = box(0.76, 0.022, 0.25) | bevel("outer_rim", 0.010, segs=2) | move(0, 0.762, 0.64) | mat("board_teal", color=_m_teal, metallic=0.10, roughness=0.52)
+
+# 圆角床尾板
+_fb_raw = box(1.02, 0.070, 0.40) | bevel("outer_rim", 0.028, segs=3) | move(0, -0.78, 0.57)
+_fb_cut = box(0.40, 0.14, 0.060) | bevel("outer_rim", 0.022, segs=2) | move(0, -0.78, 0.685)
+footboard = (_fb_raw | cut(_fb_cut)) | mat("board_cream", color=_m_cream, metallic=0.06, roughness=0.46)
+
+# 柔弯圆管护栏
+_rail_l = tube([(-0.495, -0.34, 0.52), (-0.495, -0.34, 0.71), (-0.495, -0.26, 0.73), (-0.495, 0.36, 0.73), (-0.495, 0.44, 0.71), (-0.495, 0.44, 0.52)], 0.018)
+_rail_r = tube([(0.495, -0.34, 0.52), (0.495, -0.34, 0.71), (0.495, -0.26, 0.73), (0.495, 0.36, 0.73), (0.495, 0.44, 0.71), (0.495, 0.44, 0.52)], 0.018)
+_bals_l = [cyl(0.011, 0.28, segs=12) | move(-0.495, y, 0.58) for y in [-0.14, 0.05, 0.24]]
+_bals_r = [cyl(0.011, 0.28, segs=12) | move(0.495, y, 0.58) for y in [-0.14, 0.05, 0.24]]
+rails = union([_rail_l, _rail_r] + _bals_l + _bals_r) | mat("rail_steel", color=_m_cream, metallic=0.45, roughness=0.34)

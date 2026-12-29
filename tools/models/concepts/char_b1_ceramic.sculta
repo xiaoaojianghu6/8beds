@@ -1,0 +1,48 @@
+# B1 方案：纪念碑谷 · 素陶几何棋子（Sculta-Pipe, Z-up, 米制）
+# 左侧 (-0.32)：医生棋子；右侧 (+0.32)：病患棋子。
+
+_c_porcelain = (0.91, 0.89, 0.85)
+_c_teal = (0.27, 0.56, 0.62)
+_c_skin = (0.88, 0.76, 0.66)
+_c_hair = (0.18, 0.22, 0.28)
+_c_brass = (0.82, 0.66, 0.36)
+_c_cyan = (0.42, 0.86, 0.94)
+_c_sage = (0.48, 0.64, 0.59)
+_c_band = (0.92, 0.86, 0.76)
+
+# 医生底座与素陶流线白大褂
+_doc_base = cyl(0.22, 0.04, segs=28) | move(-0.32, 0, 0.02)
+_doc_cloak = cone(0.21, 0.095, 0.74, segs=28) | move(-0.32, 0, 0.41)
+_doc_shoulder = sphere(0.115) | move(-0.32, 0, 0.76)
+doc_coat = union([_doc_cloak, _doc_shoulder]) | mat("porcelain", color=_c_porcelain, metallic=0.04, roughness=0.52)
+
+# 医生内领环与青绿底盘镶圈
+_doc_collar = torus(0.088, 0.018, segs=24, rings=10) | move(-0.32, 0, 0.82)
+_doc_rim = torus(0.215, 0.010, segs=28, rings=8) | move(-0.32, 0, 0.04)
+doc_teal = union([_doc_collar, _doc_rim]) | mat("ceramic_teal", color=_c_teal, metallic=0.08, roughness=0.45)
+
+doc_base = _doc_base | mat("ceramic_base", color=(0.24, 0.31, 0.38), metallic=0.14, roughness=0.58)
+
+# 医生听诊器弧线
+doc_brass = (torus(0.096, 0.010, segs=24, rings=8) | rot(38, 0, 0) | move(-0.32, -0.02, 0.77)) | mat("brass", color=_c_brass, metallic=0.68, roughness=0.30)
+
+# 医生手中微发光数据薄片
+doc_tile = box(0.14, 0.018, 0.10) | bevel("outer_rim", 0.008, segs=2) | rot(-32, 0, 12) | move(-0.18, -0.15, 0.62) | mat("data_tile", color=_c_cyan, emissive=(0.28, 0.72, 0.82), roughness=0.22)
+
+# 医生头部与雕塑感发髻
+doc_head = sphere(0.132) | move(-0.32, 0, 0.99) | mat("skin_d", color=_c_skin, roughness=0.56)
+_doc_cap = sphere(0.138) | move(-0.32, 0.022, 1.02)
+_doc_bun = sphere(0.056) | move(-0.32, 0.135, 1.04)
+doc_hair = union([_doc_cap, _doc_bun]) | mat("hair_d", color=_c_hair, roughness=0.66)
+
+# 病患底座与素陶圆润罩袍
+pat_base = cyl(0.19, 0.04, segs=28) | move(0.32, 0, 0.02) | mat("pat_base", color=(0.28, 0.34, 0.38), metallic=0.12, roughness=0.58)
+_pat_body = cone(0.185, 0.095, 0.54, segs=28) | move(0.32, 0, 0.31)
+_pat_top = sphere(0.112) | move(0.32, 0, 0.57)
+pat_robe = union([_pat_body, _pat_top]) | mat("sage_robe", color=_c_sage, metallic=0.04, roughness=0.60)
+pat_collar = torus(0.088, 0.017, segs=22, rings=10) | move(0.32, 0, 0.63) | mat("robe_trim", color=_c_band, roughness=0.72)
+
+# 病患头部、发帽与柔和绷带头圈
+pat_head = sphere(0.126) | move(0.32, 0, 0.79) | mat("skin_p", color=_c_skin, roughness=0.58)
+pat_hair = (sphere(0.130) | move(0.32, 0.025, 0.825)) | mat("hair_p", color=(0.28, 0.25, 0.24), roughness=0.68)
+pat_band = (torus(0.126, 0.016, segs=24, rings=8) | rot(18, 0, 0) | move(0.32, -0.005, 0.84)) | mat("headband", color=_c_band, roughness=0.78)

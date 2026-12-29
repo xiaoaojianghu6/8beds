@@ -1,0 +1,55 @@
+# 医用五爪滑轮输液架（Sculta-Pipe, Z-up, 米制）
+# 宽 X≈0.48m，深 Y≈0.48m，高 Z≈1.78m。
+# 五星圆润底座 + 万向小轮 + 渐细镀铬立杆 + 高度锁紧旋钮 + 双弧形挂钩 + 圆润透明输液袋与滴管壶。
+
+_c_chrome = (0.76, 0.81, 0.86)
+_c_base = (0.34, 0.42, 0.49)
+_c_dark = (0.16, 0.21, 0.26)
+_c_saline = (0.72, 0.90, 0.97)
+_c_cap = (0.28, 0.62, 0.72)
+
+# 五星圆润支撑脚（72 度均布，向下弧形收拢至滚轮）
+_arms = [
+  tube([(0.0, 0.0, 0.145), (0.11, 0.0, 0.118), (0.215, 0.0, 0.078)], 0.017) | rot(0, 0, a)
+  for a in [0, 72, 144, 216, 288]
+]
+_hub = cone(0.056, 0.044, 0.095, segs=20) | move(0, 0, 0.148)
+base = union([_hub] + _arms) | mat("stand_base", color=_c_base, metallic=0.42, roughness=0.44)
+
+# 万向滚轮与轮叉
+_casters = [
+  union([
+    cyl(0.010, 0.036, segs=12) | move(0.215, 0, 0.056),
+    cyl(0.024, 0.022, segs=16, axis="y") | move(0.215, 0, 0.024),
+  ]) | rot(0, 0, a)
+  for a in [0, 72, 144, 216, 288]
+]
+casters = union(_casters) | mat("caster_dark", color=_c_dark, metallic=0.35, roughness=0.58)
+
+# 下段外立管 + 高度锁紧环 + 上段细伸缩杆
+_lower_mast = cyl(0.017, 0.96, segs=16) | move(0, 0, 0.63)
+_collar = cyl(0.027, 0.058, segs=18) | move(0, 0, 1.11)
+_knob = cyl(0.014, 0.034, segs=14, axis="x") | move(0.032, 0, 1.11)
+_upper_mast = cyl(0.011, 0.60, segs=14) | move(0, 0, 1.41)
+_top_cap = sphere(0.018) | move(0, 0, 1.71)
+
+# 顶部双弧形输液挂钩（左右对称，末端微翘圆珠防滑）
+_hook_l = tube([(0.0, 0, 1.66), (-0.075, 0, 1.69), (-0.115, 0, 1.65), (-0.098, 0, 1.615)], 0.0068)
+_hook_r = tube([(0.0, 0, 1.66), (0.075, 0, 1.69), (0.115, 0, 1.65), (0.098, 0, 1.615)], 0.0068)
+_tip_l = sphere(0.010) | move(-0.098, 0, 1.615)
+_tip_r = sphere(0.010) | move(0.098, 0, 1.615)
+
+metal = union([_lower_mast, _collar, _knob, _upper_mast, _top_cap, _hook_l, _hook_r, _tip_l, _tip_r]) | mat("iv_chrome", color=_c_chrome, metallic=0.68, roughness=0.28)
+
+# 右侧悬挂的圆润生理盐水袋与挂孔颈部
+_bag_body = box(0.098, 0.044, 0.165) | bevel("outer_rim", 0.019, segs=3) | move(0.106, 0, 1.495)
+_bag_hang = tube([(0.106, 0, 1.575), (0.106, 0, 1.648)], 0.0042)
+_drip_chamber = cyl(0.013, 0.058, segs=14) | move(0.106, 0, 1.365)
+_tubing = tube([(0.106, 0, 1.338), (0.106, 0.01, 1.24), (0.078, 0.025, 1.05), (0.068, 0.02, 0.90)], 0.0042)
+saline = union([_bag_body, _bag_hang, _drip_chamber, _tubing]) | mat("saline_bag", color=_c_saline, metallic=0.04, roughness=0.18)
+
+# 药袋顶部封口、底部蓝绿色接口与流量调节夹
+_port_top = box(0.062, 0.018, 0.018) | bevel("outer_rim", 0.004, segs=2) | move(0.106, 0, 1.580)
+_port_bot = cyl(0.012, 0.028, segs=12) | move(0.106, 0, 1.404)
+_clamp = box(0.026, 0.018, 0.036) | bevel("outer_rim", 0.004, segs=2) | move(0.088, 0.020, 1.15)
+accents = union([_port_top, _port_bot, _clamp]) | mat("iv_accent", color=_c_cap, metallic=0.08, roughness=0.42)

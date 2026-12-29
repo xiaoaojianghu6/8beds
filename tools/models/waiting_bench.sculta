@@ -1,0 +1,14 @@
+# 走廊原木圆角候诊长椅（Sculta-Pipe, Z-up, 米制）
+# 宽 X≈1.86m，深 Y≈0.50m，座高 Z≈0.44m，圆润木条、弯曲钢架扶手。
+
+_c_wood = (0.68, 0.49, 0.33)
+_c_steel = (0.24, 0.31, 0.38)
+
+_slats_seat = [box(1.80, 0.125, 0.038) | bevel("outer_rim", 0.014, segs=2) | move(0, y, 0.425) for y in [-0.14, 0.0, 0.14]]
+_slats_back = [box(1.80, 0.038, 0.125) | bevel("outer_rim", 0.014, segs=2) | rot(-10, 0, 0) | move(0, 0.21, z) for z in [0.64, 0.80]]
+wood = union(_slats_seat + _slats_back) | mat("warm_oak", color=_c_wood, metallic=0.05, roughness=0.62)
+
+_legs_a = [tube([(x, -0.18, 0.02), (x, -0.18, 0.40), (x, 0.19, 0.40), (x, 0.23, 0.82)], 0.020) for x in [-0.74, 0.0, 0.74]]
+_legs_b = [tube([(x, 0.19, 0.40), (x, 0.19, 0.02)], 0.020) for x in [-0.74, 0.0, 0.74]]
+_arms = [tube([(x, -0.18, 0.40), (x, -0.18, 0.58), (x, -0.10, 0.62), (x, 0.18, 0.62)], 0.018) for x in [-0.90, 0.90]]
+frame = union(_legs_a + _legs_b + _arms) | mat("bench_steel", color=_c_steel, metallic=0.58, roughness=0.38)

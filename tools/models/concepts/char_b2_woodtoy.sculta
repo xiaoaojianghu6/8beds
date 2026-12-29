@@ -1,0 +1,72 @@
+# B2 方案：温润木雕 · 桌面手办人偶（Sculta-Pipe, Z-up, 米制）
+# 左侧 (-0.32)：医生手办；右侧 (+0.32)：病患手办。
+
+_c_wood = (0.64, 0.45, 0.29)
+_c_walnut = (0.28, 0.19, 0.13)
+_c_coat = (0.92, 0.91, 0.87)
+_c_scrub = (0.26, 0.50, 0.56)
+_c_skin = (0.90, 0.74, 0.61)
+_c_ochre = (0.78, 0.56, 0.34)
+_c_pants = (0.25, 0.32, 0.39)
+_c_paper = (0.93, 0.89, 0.80)
+_c_glasses = (0.14, 0.18, 0.22)
+
+# 木雕底座
+bases = union([
+  cyl(0.22, 0.052, segs=28) | move(-0.32, 0, 0.026),
+  cyl(0.20, 0.052, segs=28) | move(0.32, 0, 0.026),
+]) | mat("warm_oak", color=_c_wood, metallic=0.04, roughness=0.62)
+
+# 医生圆润大衣躯干与圆手
+_d_legs = union([
+  cyl(0.052, 0.22, segs=16) | move(-0.38, 0, 0.15),
+  cyl(0.052, 0.22, segs=16) | move(-0.26, 0, 0.15),
+])
+doc_pants = _d_legs | mat("doc_pants", color=_c_pants, roughness=0.72)
+
+_d_torso = cone(0.18, 0.135, 0.38, segs=24) | move(-0.32, 0, 0.42)
+_d_shoulder = box(0.32, 0.18, 0.16) | bevel("outer_rim", 0.065, segs=3) | move(-0.32, 0, 0.58)
+_d_arm_l = tube([(-0.46, 0, 0.57), (-0.50, -0.02, 0.42), (-0.45, -0.10, 0.38)], 0.048)
+_d_arm_r = tube([(-0.18, 0, 0.57), (-0.14, -0.02, 0.44), (-0.17, -0.09, 0.40)], 0.048)
+doc_coat = union([_d_torso, _d_shoulder, _d_arm_l, _d_arm_r]) | mat("coat_w", color=_c_coat, roughness=0.64)
+
+# 医生洗手衣内衬 + 圆领翻边
+doc_scrub = (box(0.12, 0.10, 0.28) | bevel("outer_rim", 0.032, segs=2) | move(-0.32, -0.095, 0.48)) | mat("scrub_t", color=_c_scrub, roughness=0.70)
+
+# 医生手持小病历夹
+doc_clip = (box(0.14, 0.022, 0.18) | bevel("outer_rim", 0.008, segs=2) | rot(-18, 0, 14) | move(-0.16, -0.16, 0.42)) | mat("paper_clip", color=_c_paper, roughness=0.80)
+
+# 医生圆润双手与 Q 版大头（1:2.6 头身比）
+_d_hands = union([
+  sphere(0.048) | move(-0.45, -0.11, 0.38),
+  sphere(0.048) | move(-0.17, -0.10, 0.40),
+])
+_d_head = sphere(0.165) | move(-0.32, 0, 0.80)
+doc_skin = union([_d_hands, _d_head]) | mat("skin_wood", color=_c_skin, roughness=0.60)
+
+# 医生胡桃木雕塑短发与极简镜框
+_d_hair = sphere(0.170) | move(-0.32, 0.028, 0.84)
+_d_bang = box(0.20, 0.08, 0.08) | bevel("outer_rim", 0.032, segs=2) | move(-0.36, -0.11, 0.90)
+doc_hair = union([_d_hair, _d_bang]) | mat("walnut_hair", color=_c_walnut, roughness=0.66)
+doc_glasses = union([
+  torus(0.044, 0.0085, segs=18, rings=8) | rot(90, 0, 0) | move(-0.378, -0.156, 0.795),
+  torus(0.044, 0.0085, segs=18, rings=8) | rot(90, 0, 0) | move(-0.262, -0.156, 0.795),
+  box(0.036, 0.012, 0.012) | move(-0.32, -0.158, 0.80),
+]) | mat("glasses", color=_c_glasses, metallic=0.35, roughness=0.35)
+
+# 病患圆润针织毛衣手办（温润暖赭色，底部稳坐木底座）
+_p_legs = union([
+  cyl(0.048, 0.14, segs=16) | move(0.27, 0, 0.095),
+  cyl(0.048, 0.14, segs=16) | move(0.37, 0, 0.095),
+])
+_p_body = cone(0.165, 0.125, 0.34, segs=24) | move(0.32, 0, 0.24)
+_p_sh = box(0.29, 0.17, 0.15) | bevel("outer_rim", 0.062, segs=3) | move(0.32, 0, 0.42)
+_p_al = tube([(0.19, 0, 0.42), (0.17, -0.06, 0.30)], 0.044)
+_p_ar = tube([(0.45, 0, 0.42), (0.47, -0.06, 0.30)], 0.044)
+pat_knit = union([_p_body, _p_sh, _p_al, _p_ar]) | mat("knit_ochre", color=_c_ochre, roughness=0.82)
+pat_pants = _p_legs | mat("pat_pants", color=_c_pants, roughness=0.72)
+
+pat_skin = (sphere(0.155) | move(0.32, 0, 0.63)) | mat("skin_p2", color=_c_skin, roughness=0.62)
+_p_beanie = sphere(0.162) | move(0.32, 0.02, 0.67)
+_p_brim = torus(0.148, 0.028, segs=24, rings=10) | rot(10, 0, 0) | move(0.32, 0.005, 0.71)
+pat_cap = union([_p_beanie, _p_brim]) | mat("beanie", color=(0.38, 0.52, 0.48), roughness=0.86)

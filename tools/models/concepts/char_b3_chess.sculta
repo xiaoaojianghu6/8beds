@@ -1,0 +1,45 @@
+# B3 方案：漆器棋子 · 极简医者雕像（Sculta-Pipe, Z-up, 米制）
+# 左侧 (-0.32)：医生主棋；右侧 (+0.32)：病患兵棋。
+
+_c_slate = (0.18, 0.24, 0.30)
+_c_brass = (0.85, 0.69, 0.37)
+_c_ivory = (0.93, 0.90, 0.83)
+_c_teal = (0.24, 0.58, 0.64)
+_c_terra = (0.72, 0.42, 0.35)
+
+# 医生配重石板底座 + 黄铜镶边
+doc_ped = union([
+  cone(0.22, 0.175, 0.09, segs=32) | move(-0.32, 0, 0.045),
+  cyl(0.165, 0.06, segs=28) | move(-0.32, 0, 0.12),
+]) | mat("slate_d", color=_c_slate, metallic=0.20, roughness=0.38)
+
+_d_brass_rings = [
+  torus(0.175, 0.015, segs=32, rings=10) | move(-0.32, 0, 0.09),
+  torus(0.105, 0.016, segs=28, rings=10) | move(-0.32, 0, 0.72),
+  torus(0.088, 0.011, segs=26, rings=8) | move(-0.32, 0, 0.81),
+]
+doc_brass = union(_d_brass_rings) | mat("brass_d", color=_c_brass, metallic=0.78, roughness=0.22)
+
+# 医生象牙漆面柱身 + 颈托 + 建筑感顶帽冠球（无缝连接）
+_d_col = cone(0.15, 0.088, 0.58, segs=16) | move(-0.32, 0, 0.44)
+_d_neck = cyl(0.068, 0.14, segs=20) | move(-0.32, 0, 0.79)
+_d_head = sphere(0.118) | move(-0.32, 0, 0.915)
+_d_visor = cone(0.128, 0.086, 0.048, segs=28) | move(-0.32, -0.01, 1.01)
+doc_ivory = union([_d_col, _d_neck, _d_head, _d_visor]) | mat("ivory_lacq", color=_c_ivory, metallic=0.06, roughness=0.26)
+
+# 医生胸前青绿十字徽章
+_cx = box(0.098, 0.030, 0.030) | bevel("outer_rim", 0.006, segs=1) | move(-0.32, -0.112, 0.56)
+_cy = box(0.030, 0.030, 0.098) | bevel("outer_rim", 0.006, segs=1) | move(-0.32, -0.112, 0.56)
+doc_emblem = union([_cx, _cy]) | mat("emblem_teal", color=_c_teal, metallic=0.14, roughness=0.30)
+
+# 病患配重兵棋（较矮陶土红漆，搭配统一黄铜环）
+pat_ped = (cone(0.19, 0.145, 0.08, segs=32) | move(0.32, 0, 0.04)) | mat("slate_p", color=_c_slate, metallic=0.20, roughness=0.38)
+pat_brass = union([
+  torus(0.146, 0.014, segs=28, rings=10) | move(0.32, 0, 0.08),
+  torus(0.090, 0.014, segs=26, rings=10) | move(0.32, 0, 0.54),
+]) | mat("brass_p", color=_c_brass, metallic=0.78, roughness=0.22)
+
+_p_col = cone(0.132, 0.078, 0.47, segs=16) | move(0.32, 0, 0.315)
+_p_neck = cyl(0.056, 0.08, segs=18) | move(0.32, 0, 0.56)
+_p_head = sphere(0.104) | move(0.32, 0, 0.65)
+pat_body = union([_p_col, _p_neck, _p_head]) | mat("terra_lacq", color=_c_terra, metallic=0.06, roughness=0.30)

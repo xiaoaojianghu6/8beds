@@ -1,0 +1,45 @@
+# 圆润夜班护士站（升级版 Sculta-Pipe, Z-up, 米制）
+# 宽厚弧角、暖橡木饰边、三层圆角抽屉、黄铜台灯、曲面显示器与温热咖啡杯。
+
+_c_body = (0.24, 0.35, 0.44)
+_c_oak = (0.64, 0.46, 0.30)
+_c_top = (0.40, 0.52, 0.58)
+_c_brass = (0.88, 0.70, 0.38)
+_c_dark = (0.16, 0.22, 0.28)
+_c_paper = (0.92, 0.88, 0.80)
+_c_mug = (0.88, 0.72, 0.56)
+
+# 内缩圆角踢脚线
+toekick = box(1.52, 0.58, 0.09) | bevel("vertical", 0.03, segs=3) | move(0, 0.02, 0.045) | mat("toekick", color=_c_dark, metallic=0.12, roughness=0.72)
+
+# 圆角主柜体 + 暖木饰条
+_main = box(1.64, 0.70, 0.72) | bevel("vertical", 0.09, segs=4) | move(0, 0, 0.45)
+_front_slot = box(1.16, 0.045, 0.44) | bevel("outer_rim", 0.014, segs=2) | move(0, -0.345, 0.45)
+counter_body = (_main | cut(_front_slot)) | mat("counter_body", color=_c_body, metallic=0.06, roughness=0.66)
+
+counter_trim = box(1.16, 0.028, 0.048) | bevel("outer_rim", 0.01, segs=2) | move(0, -0.33, 0.69) | mat("warm_oak", color=_c_oak, metallic=0.06, roughness=0.58)
+
+# 柔圆厚实台面
+counter_top = box(1.76, 0.82, 0.068) | bevel("outer_rim", 0.026, segs=3) | move(0, 0, 0.842) | mat("counter_top", color=_c_top, metallic=0.10, roughness=0.40)
+
+# 三层抽屉与圆润黄铜拉手
+_drws = [box(0.46, 0.032, 0.16) | bevel("outer_rim", 0.012, segs=2) | move(0.50, 0.35, z) for z in [0.22, 0.42, 0.62]]
+_pulls = [cyl(0.010, 0.13, segs=12, axis="x") | move(0.50, 0.376, z + 0.015) for z in [0.22, 0.42, 0.62]]
+drawers = union(_drws) | mat("warm_oak", color=_c_oak, metallic=0.05, roughness=0.58)
+pulls = union(_pulls) | mat("brass", color=_c_brass, metallic=0.72, roughness=0.26)
+
+# 圆角显示器机身
+_mon_base = cyl(0.11, 0.022, segs=22) | move(-0.28, 0.14, 0.886)
+_mon_neck = cyl(0.022, 0.19, segs=14) | move(-0.28, 0.16, 0.98)
+_mon_body = box(0.49, 0.052, 0.32) | bevel("outer_rim", 0.020, segs=3) | move(-0.28, 0.13, 1.125)
+monitor = union([_mon_base, _mon_neck, _mon_body]) | mat("monitor_case", color=_c_dark, metallic=0.28, roughness=0.42)
+
+# 经典银行家暖光台灯
+_l_base = cyl(0.10, 0.030, segs=22) | move(0.52, 0.06, 0.89)
+_l_stem = tube([(0.52, 0.06, 0.90), (0.52, 0.06, 1.18), (0.48, 0.02, 1.24)], 0.014)
+lamp_metal = union([_l_base, _l_stem]) | mat("brass", color=_c_brass, metallic=0.75, roughness=0.24)
+lamp_shade = cone(0.16, 0.068, 0.13, segs=24) | move(0.48, 0.02, 1.23) | mat("lamp_shade", color=(1.0, 0.87, 0.60), emissive=(0.98, 0.74, 0.38), roughness=0.30)
+
+# 病历文件夹 + 温润咖啡杯
+folders = (box(0.24, 0.30, 0.026) | bevel("outer_rim", 0.006, segs=1) | move(0.12, -0.02, 0.888)) | add(box(0.23, 0.29, 0.024) | bevel("outer_rim", 0.006, segs=1) | rot(0, 0, 14) | move(0.13, -0.01, 0.914)) | mat("paper", color=_c_paper, roughness=0.88)
+mug = (cyl(0.042, 0.088, segs=18) | move(0.30, -0.18, 0.92)) | add(torus(0.026, 0.008, segs=14, rings=8) | rot(90, 0, 0) | move(0.34, -0.18, 0.92)) | mat("mug", color=_c_mug, roughness=0.45)

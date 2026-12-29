@@ -1,0 +1,25 @@
+# 医院深凹落地窗框（Sculta-Pipe, Z-up, 米制）
+# 外宽 X≈1.42m，深 Y≈0.38m，高 Z≈1.82m，嵌于左后墙 3 个窗洞内。
+# 导出后 Three.js 绕 Y 轴转 90 度贴合 X=-5.2 墙洞。
+
+_f_outer = (0.23, 0.33, 0.41)
+_f_sill = (0.34, 0.44, 0.52)
+_f_trim = (0.48, 0.58, 0.65)
+
+# 四周厚重倒角外窗框（中空透视窗外 3D 月亮与楼群）
+_left = box(0.085, 0.30, 1.72) | bevel("vertical", 0.014, segs=1) | move(-0.65, 0, 0.90)
+_right = box(0.085, 0.30, 1.72) | bevel("vertical", 0.014, segs=1) | move(0.65, 0, 0.90)
+_top = box(1.38, 0.30, 0.085) | bevel("outer_rim", 0.014, segs=1) | move(0, 0, 1.72)
+_bot = box(1.38, 0.30, 0.075) | bevel("outer_rim", 0.012, segs=1) | move(0, 0, 0.075)
+casing = union([_left, _right, _top, _bot]) | mat("window_frame", color=_f_outer, metallic=0.45, roughness=0.42)
+
+# 室内外凸出倒角窗台
+sill = box(1.50, 0.42, 0.068) | bevel("outer_rim", 0.016, segs=2) | move(0, 0.03, 0.034) | mat("window_sill", color=_f_sill, metallic=0.25, roughness=0.46)
+
+# 细精致中挺与上横梁分格
+_mullion = box(0.048, 0.14, 1.60) | bevel("vertical", 0.008, segs=1) | move(0, 0, 0.90)
+_transom = box(1.26, 0.14, 0.044) | bevel("outer_rim", 0.008, segs=1) | move(0, 0, 1.28)
+bars = union([_mullion, _transom]) | mat("window_bars", color=_f_trim, metallic=0.55, roughness=0.34)
+
+# 顶部卷帘罩盒
+valance = box(1.46, 0.22, 0.095) | bevel("outer_rim", 0.016, segs=1) | move(0, 0.08, 1.76) | mat("valance", color=_f_sill, metallic=0.32, roughness=0.44)

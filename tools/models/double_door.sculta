@@ -1,0 +1,28 @@
+# 医院圆视窗双开推门（Sculta-Pipe, Z-up, 米制）
+# 外宽 X≈1.58m，高 Z≈2.10m，带圆角门框、圆形观察窗孔洞、黄铜防撞推板与弧形把手。
+
+_c_frame = (0.30, 0.42, 0.50)
+_c_leaf = (0.36, 0.52, 0.58)
+_c_brass = (0.86, 0.68, 0.38)
+
+# 门框
+_f_l = box(0.09, 0.20, 2.10) | bevel("outer_rim", 0.018, segs=2) | move(-0.76, 0, 1.05)
+_f_r = box(0.09, 0.20, 2.10) | bevel("outer_rim", 0.018, segs=2) | move(0.76, 0, 1.05)
+_f_t = box(1.62, 0.22, 0.10) | bevel("outer_rim", 0.020, segs=2) | move(0, 0, 2.08)
+door_frame = union([_f_l, _f_r, _f_t]) | mat("door_frame", color=_c_frame, metallic=0.25, roughness=0.48)
+
+# 两扇带圆形观察窗的圆角门板
+_hole_l = cyl(0.18, 0.14, segs=24, axis="y") | move(-0.36, 0, 1.42)
+_hole_r = cyl(0.18, 0.14, segs=24, axis="y") | move(0.36, 0, 1.42)
+_leaf_l = (box(0.69, 0.068, 2.00) | bevel("outer_rim", 0.016, segs=2) | move(-0.355, 0, 1.01)) | cut(_hole_l)
+_leaf_r = (box(0.69, 0.068, 2.00) | bevel("outer_rim", 0.016, segs=2) | move(0.355, 0, 1.01)) | cut(_hole_r)
+leaves = union([_leaf_l, _leaf_r]) | mat("door_leaf", color=_c_leaf, metallic=0.14, roughness=0.52)
+
+# 圆形黄铜舷窗圈与防撞踢板
+_ring_l = torus(0.185, 0.018, segs=24, rings=10) | rot(90, 0, 0) | move(-0.36, 0, 1.42)
+_ring_r = torus(0.185, 0.018, segs=24, rings=10) | rot(90, 0, 0) | move(0.36, 0, 1.42)
+_kick_l = box(0.62, 0.082, 0.24) | bevel("outer_rim", 0.008, segs=1) | move(-0.355, 0, 0.14)
+_kick_r = box(0.62, 0.082, 0.24) | bevel("outer_rim", 0.008, segs=1) | move(0.355, 0, 0.14)
+_handle_l = tube([(-0.10, -0.055, 0.90), (-0.10, -0.095, 0.94), (-0.10, -0.095, 1.14), (-0.10, -0.055, 1.18)], 0.013)
+_handle_r = tube([(0.10, -0.055, 0.90), (0.10, -0.095, 0.94), (0.10, -0.095, 1.14), (0.10, -0.055, 1.18)], 0.013)
+hardware = union([_ring_l, _ring_r, _kick_l, _kick_r, _handle_l, _handle_r]) | mat("brass", color=_c_brass, metallic=0.72, roughness=0.28)

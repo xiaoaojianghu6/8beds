@@ -1,0 +1,19 @@
+# 圆形黄铜病房挂钟外壳（Sculta-Pipe, Z-up, 米制）
+# 直径约 0.56m，指针由 Three.js 随回合数实时旋转推进。
+
+_c_brass = (0.86, 0.68, 0.38)
+_c_dial = (0.95, 0.92, 0.84)
+_c_tick = (0.18, 0.24, 0.30)
+
+# 圆润钟框
+bezel = torus(0.26, 0.032, segs=32, rings=14) | rot(90, 0, 0) | mat("brass", color=_c_brass, metallic=0.72, roughness=0.28)
+dial = cyl(0.255, 0.035, segs=32, axis="y") | move(0, 0.012, 0) | mat("clock_dial", color=_c_dial, roughness=0.75)
+
+# 12 点 / 3 点 / 6 点 / 9 点立体刻度
+_ticks = [
+    box(0.018, 0.014, 0.048) | move(0, -0.010, 0.195),
+    box(0.018, 0.014, 0.048) | move(0, -0.010, -0.195),
+    box(0.048, 0.014, 0.018) | move(0.195, -0.010, 0),
+    box(0.048, 0.014, 0.018) | move(-0.195, -0.010, 0),
+]
+ticks = union(_ticks) | mat("clock_tick", color=_c_tick, roughness=0.5)

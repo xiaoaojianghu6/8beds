@@ -1,9 +1,9 @@
 {
   "name": "8-beds",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "八张床 —— 确定性医疗决策谜题：纯函数规则引擎 + A* 关卡求解器配平",
+  "description": "八张床 —— 确定性医疗决策谜题：Three.js 3D 微缩病房 + 纯函数规则引擎 + A* 关卡求解器配平",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -22,7 +22,16 @@
     "audit:copy": "bash tools/copy-audit.sh",
     "audit:tips": "vite-node tools/tips-audit.ts"
   },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
   "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^4.7.0",
     "typescript": "~5.7.2",
     "vite": "^6.3.1",
     "vitest": "^3.2.4"
