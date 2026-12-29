@@ -2510,6 +2510,146 @@ body,
   display: block;
 }
 
+.hud-icon-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.signoff-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.signoff-stamp-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 9px;
+  border: 1.8px solid;
+  border-radius: 2px;
+  transform: rotate(-2deg);
+}
+
+.signoff-stamp-chip.cyan {
+  color: #165e70;
+  border-color: #165e70;
+}
+
+.signoff-stamp-chip.green {
+  color: #1c6446;
+  border-color: #1c6446;
+  transform: rotate(1.6deg);
+}
+
+.signoff-stamp-chip.amber {
+  color: #8f5410;
+  border-color: #8f5410;
+}
+
+.menu-stamps {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.menu-stamp {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border: 1px solid;
+  border-radius: 2px;
+}
+
+.menu-stamp.cyan {
+  color: #86eaf9;
+  border-color: rgba(134, 234, 249, 0.42);
+}
+
+.menu-stamp.green {
+  color: #7eeab7;
+  border-color: rgba(126, 234, 183, 0.42);
+}
+
+.menu-stamp.amber {
+  color: #ffd07a;
+  border-color: rgba(255, 208, 122, 0.42);
+}
+
+.menu-daily-box {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border: 1px solid rgba(110, 184, 212, 0.28);
+  border-radius: 5px;
+  background: rgba(10, 22, 34, 0.74);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.menu-daily-box.locked {
+  opacity: 0.56;
+}
+
+.menu-daily-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.menu-daily-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #a6eef9;
+  letter-spacing: 0.04em;
+}
+
+.menu-daily-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #89a6b8;
+}
+
+.menu-daily-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.menu-daily-btn {
+  flex: 1;
+  appearance: none;
+  border: 1px solid rgba(110, 184, 212, 0.35);
+  background: rgba(16, 34, 52, 0.85);
+  color: #d6eaf4;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.menu-daily-btn:hover:not(:disabled) {
+  border-color: #70e4f6;
+  background: rgba(26, 56, 82, 0.95);
+}
+
+.menu-daily-btn.primary {
+  background: rgba(34, 96, 124, 0.88);
+  border-color: rgba(112, 228, 246, 0.65);
+  color: #f2fbff;
+}
+
+.menu-daily-btn:disabled {
+  cursor: not-allowed;
+}
+
 .dawn-signoff .archive-actions {
   margin-top: 16px;
   justify-content: center;

@@ -1,7 +1,58 @@
+import type { GameState } from "./core/types";
 import { nightOrder } from "./levels";
 
 const STORAGE_KEY = "8beds.unlockedNight";
 const DEV_KEY = "8beds.dev";
+const STAMPS_KEY = "8beds.stamps";
+
+export type NightStamp = "no_infection" | "no_sequela" | "no_skip";
+
+export const STAMP_META: Record<NightStamp, { label: string; tone: "green" | "cyan" | "amber" }> = {
+  no_infection: { label: "零感染", tone: "cyan" },
+  no_sequela: { label: "零残疾", tone: "green" },
+  no_skip: { label: "满手不空", tone: "amber" },
+};
+
+/** 计算本局通关获得的值班印章（纯派生自终局状态，零规则侵入）。 */
+export function computeEarnedStamps(state: GameState): NightStamp[] {
+  if (state.outcome !== "WIN") return [];
+  const earned: NightStamp[] = [];
+  if (state.infectionEnabled && state.infectionEvents === 0) {
+    earned.push("no_infection");
+  }
+  const hasWindow = Object.values(state.patients).some((p) => p.timeWindow != null);
+  if (hasWindow && state.sequelaCount === 0) {
+    earned.push("no_sequela");
+  }
+  const skipped = state.history.some((h) => h.action.type === "SKIP_HAND");
+  if (!skipped) {
+    earned.push("no_skip");
+  }
+  return earned;
+}
+
+export function getAllNightStamps(): Record<string, NightStamp[]> {
+  try {
+    const raw = storage()?.getItem(STAMPS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, NightStamp[]>;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function recordNightStamps(levelId: string, stamps: NightStamp[]): Record<string, NightStamp[]> {
+  const all = getAllNightStamps();
+  const merged = Array.from(new Set([...(all[levelId] ?? []), ...stamps]));
+  all[levelId] = merged;
+  try {
+    storage()?.setItem(STAMPS_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
+  return all;
+}
 
 /**
  * 开发者模式：跳过解锁进度，任意关卡直接可玩。

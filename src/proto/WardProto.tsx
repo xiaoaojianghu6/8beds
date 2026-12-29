@@ -7,16 +7,24 @@ import {
   stabilizeCost,
   type ActionType,
   type GameState,
+  type LevelDef,
   type Patient,
   type PlayerAction,
 } from "../core";
 import { levels, nightOrder } from "../levels";
+import { generateVerifiedShift, todaySeedString } from "../dailyShift";
 import {
+  computeEarnedStamps,
+  getAllNightStamps,
   isDevMode,
   isNightUnlocked,
   nextNightId,
+  recordNightStamps,
   setDevMode,
+  STAMP_META,
+  unlockedNightIndex,
   unlockNextNight,
+  type NightStamp,
 } from "../progress";
 import { coachHint, disabledReason } from "../ui/coach";
 import { countdown, exposureStatus } from "../ui/forecast";
@@ -195,9 +203,16 @@ function ActionIcon({ kind }: { kind: ActionType | "SKIP_HAND" }) {
 
 export function WardProto() {
   const [activeNight, setActiveNight] = useState<string | null>(() => routeFromParams().levelId);
+  const [customLevel, setCustomLevel] = useState<LevelDef | null>(null);
   const [state, setState] = useState<GameState>(() =>
     createInitialState(levels[routeFromParams().levelId ?? SHOWCASE_NIGHT]),
   );
+  const [undoStack, setUndoStack] = useState<GameState[]>([]);
+  const [turnStartState, setTurnStartState] = useState<GameState>(() =>
+    createInitialState(levels[routeFromParams().levelId ?? SHOWCASE_NIGHT]),
+  );
+  const [nightStamps, setNightStamps] = useState<Record<string, NightStamp[]>>(() => getAllNightStamps());
+  const [earnedStamps, setEarnedStamps] = useState<NightStamp[]>([]);
   const [selectedBed, setSelectedBed] = useState<number | null>(null);
   const [hoveredBed, setHoveredBed] = useState<number | null>(null);
   const [hoveredAction, setHoveredAction] = useState<ActionType | "SKIP_HAND" | null>(null);
@@ -287,16 +302,24 @@ export function WardProto() {
     });
   }, [state, selectedBed, hoveredAction, menuMode]);
 
-  // 胜利时先解锁下一夜，并留出 1.2s 欣赏无遮挡的 3D 黎明晨曦再弹出结算卡
+  // 胜利时先解锁下一夜、记录值班印章，并留出 1.2s 欣赏无遮挡的 3D 黎明晨曦再弹出结算卡
   useEffect(() => {
     if (menuMode || state.outcome !== "WIN" || !activeNight) {
       setWinModalReady(false);
+      setEarnedStamps([]);
       return;
     }
-    unlockNextNight(activeNight);
+    if (!customLevel) {
+      unlockNextNight(activeNight);
+    }
+    const stamps = computeEarnedStamps(state);
+    setEarnedStamps(stamps);
+    if (stamps.length > 0) {
+      setNightStamps(recordNightStamps(activeNight, stamps));
+    }
     const t = window.setTimeout(() => setWinModalReady(true), 1200);
     return () => window.clearTimeout(t);
-  }, [menuMode, state.outcome, activeNight]);
+  }, [menuMode, state, activeNight, customLevel]);
 
   // 失败时先收起病历夹，留出 1.65s 完整呈现心跳归零 + 红灯闪烁 + 医生团队围床抢救，再柔和过渡到档案册
   useEffect(() => {
@@ -312,8 +335,11 @@ export function WardProto() {
   const loadNightState = useCallback((id: string, showBriefingIfFirst = true) => {
     const next = createInitialState(levels[id]);
     stateRef.current = next;
+    setCustomLevel(null);
     setActiveNight(id);
     setState(next);
+    setUndoStack([]);
+    setTurnStartState(next);
     setSelectedBed(null);
     setHoveredBed(null);
     setHoveredAction(null);
@@ -333,11 +359,38 @@ export function WardProto() {
     document.title = `夜 ${id.slice(-2)} · ${levels[id].title} — 八张床`;
   }, []);
 
+  const startCustomShift = useCallback((seedLabel: string) => {
+    play("click");
+    const { level } = generateVerifiedShift(seedLabel);
+    const next = createInitialState(level);
+    stateRef.current = next;
+    setCustomLevel(level);
+    setActiveNight(level.id);
+    setState(next);
+    setUndoStack([]);
+    setTurnStartState(next);
+    setSelectedBed(null);
+    setHoveredBed(null);
+    setHoveredAction(null);
+    setFlash({ text: `已发班（${seedLabel}）· 求解器已验证可解`, sev: "cyan", seq: Date.now() });
+    setDismissedTips(new Set());
+    setBriefingOpen(false);
+    setWinModalReady(false);
+    setLoseModalReady(false);
+    setPitchIdx(0);
+    engineRef.current?.resetDoctor();
+    engineRef.current?.resetCamera();
+    document.title = `${level.title} — 八张床`;
+  }, []);
+
   const enterMenuState = useCallback(() => {
     const showcase = createInitialState(levels[SHOWCASE_NIGHT]);
     stateRef.current = showcase;
+    setCustomLevel(null);
     setActiveNight(null);
     setState(showcase);
+    setUndoStack([]);
+    setTurnStartState(showcase);
     setSelectedBed(null);
     setHoveredBed(null);
     setHoveredAction(null);
@@ -348,6 +401,33 @@ export function WardProto() {
     engineRef.current?.resetDoctor();
     document.title = "八张床";
   }, []);
+
+  const undoOneStep = useCallback(() => {
+    engineRef.current?.flushPendingImpact();
+    setUndoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      stateRef.current = last;
+      setState(last);
+      setWinModalReady(false);
+      setLoseModalReady(false);
+      setFlash((f) => ({ text: "已撤销上一手", sev: "cyan", seq: f.seq + 1 }));
+      play("click");
+      return prev.slice(0, -1);
+    });
+  }, []);
+
+  const resetCurrentTurn = useCallback(() => {
+    engineRef.current?.flushPendingImpact();
+    const target = turnStartState;
+    stateRef.current = target;
+    setState(target);
+    setUndoStack((prev) => prev.filter((s) => s.turn < target.turn));
+    setWinModalReady(false);
+    setLoseModalReady(false);
+    setFlash((f) => ({ text: "已回到本回合开始", sev: "cyan", seq: f.seq + 1 }));
+    play("click");
+  }, [turnStartState]);
 
   const openLevel = useCallback(
     (id: string) => {
@@ -435,6 +515,12 @@ export function WardProto() {
       const result = reduce(cur, action);
 
       const commit = () => {
+        if (result.accepted) {
+          setUndoStack((prev) => [...prev.slice(-39), cur]);
+          if (result.state.turn > cur.turn) {
+            setTurnStartState(result.state);
+          }
+        }
         stateRef.current = result.state;
         setState(result.state);
         const nextFlash = resolveFlash(result.events);
@@ -507,6 +593,11 @@ export function WardProto() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (menuMode) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undoOneStep();
+        return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (briefingOpen) {
         if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
@@ -518,6 +609,11 @@ export function WardProto() {
       }
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "BUTTON" || t.tagName === "INPUT")) return;
+      if (e.key.toLowerCase() === "z" && undoStack.length > 0 && state.outcome !== "WIN") {
+        e.preventDefault();
+        undoOneStep();
+        return;
+      }
       if (state.outcome !== "ONGOING") return;
       if (/^[1-8]$/.test(e.key)) {
         e.preventDefault();
@@ -558,7 +654,7 @@ export function WardProto() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuMode, briefingOpen, state.outcome, state.ap, state.enabledActions, dispatch, triggerAction, selectBedToggle]);
+  }, [menuMode, briefingOpen, state.outcome, state.ap, state.enabledActions, dispatch, triggerAction, selectBedToggle, undoOneStep, undoStack.length]);
 
   const hint = coachHint(state, selectedBed);
   const tipKey = hint.title && hint.body ? (hint.tipKey ?? hint.highlight ?? "tip") : null;
@@ -653,6 +749,7 @@ export function WardProto() {
               {nightOrder.map((lvlId) => {
                 const unlocked = isNightUnlocked(lvlId) || devMode;
                 const isHero = lvlId === "night-00";
+                const stamps = nightStamps[lvlId] ?? [];
                 return (
                   <button
                     key={lvlId}
@@ -666,6 +763,15 @@ export function WardProto() {
                     <div className="menu-item-row">
                       <span className="menu-item-no">夜 {lvlId.slice(-2)}</span>
                       <span className="menu-item-t">{levels[lvlId].title}</span>
+                      {stamps.length > 0 && (
+                        <span className="menu-stamps">
+                          {stamps.map((st) => (
+                            <span key={st} className={`menu-stamp ${STAMP_META[st].tone}`}>
+                              {STAMP_META[st].label}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                       {!unlocked && <span className="menu-item-lock">未解锁</span>}
                     </div>
                     {isHero && (
@@ -677,6 +783,42 @@ export function WardProto() {
                 );
               })}
             </div>
+
+            {(() => {
+              const dailyUnlocked = unlockedNightIndex() >= 3 || devMode;
+              const today = todaySeedString();
+              return (
+                <div className={`menu-daily-box${dailyUnlocked ? "" : " locked"}`}>
+                  <div className="menu-daily-head">
+                    <span className="menu-daily-title">每日夜班</span>
+                    <span className="menu-daily-sub">
+                      {dailyUnlocked ? `今日 ${today} · 求解器实测可解` : "通过夜 02 解锁"}
+                    </span>
+                  </div>
+                  <div className="menu-daily-actions">
+                    <button
+                      type="button"
+                      disabled={!dailyUnlocked}
+                      className="menu-daily-btn primary"
+                      onClick={() => startCustomShift(today)}
+                    >
+                      今日值班
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!dailyUnlocked}
+                      className="menu-daily-btn"
+                      onClick={() => {
+                        const randSeed = String(1000 + Math.floor(Math.random() * 9000));
+                        startCustomShift(randSeed);
+                      }}
+                    >
+                      随机发一班
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="menu-footer" onClick={handleFooterTap}>
               {easterHint || "八张床 · 一个夜班 · 手只有这么多"}
@@ -812,7 +954,7 @@ export function WardProto() {
         <div className="game-title">八张床</div>
         {activeNight && (
           <div className="night-pill">
-            夜 {activeNight.slice(-2)} · {levels[activeNight].title}
+            {customLevel ? customLevel.title : `夜 ${activeNight.slice(-2)} · ${levels[activeNight].title}`}
           </div>
         )}
       </div>
@@ -865,7 +1007,28 @@ export function WardProto() {
         </div>
 
         <div className="hud-utils">
-          {activeNight && NIGHT_BRIEFINGS[activeNight] && (
+          <button
+            type="button"
+            className="hud-icon-btn"
+            disabled={undoStack.length === 0 || state.outcome === "WIN"}
+            title="撤销上一手 (Z)"
+            onClick={undoOneStep}
+          >
+            撤销
+          </button>
+
+          {state.ap < state.actionPointsPerTurn && state.outcome === "ONGOING" && (
+            <button
+              type="button"
+              className="hud-icon-btn"
+              title="回到本回合开始"
+              onClick={resetCurrentTurn}
+            >
+              重来本回合
+            </button>
+          )}
+
+          {activeNight && !customLevel && NIGHT_BRIEFINGS[activeNight] && (
             <button
               type="button"
               className="hud-icon-btn"
@@ -893,7 +1056,19 @@ export function WardProto() {
             type="button"
             className="hud-icon-btn"
             onClick={() => {
-              if (activeNight) switchNight(activeNight);
+              if (customLevel) {
+                const next = createInitialState(customLevel);
+                stateRef.current = next;
+                setState(next);
+                setUndoStack([]);
+                setTurnStartState(next);
+                setSelectedBed(null);
+                setWinModalReady(false);
+                setLoseModalReady(false);
+                engineRef.current?.resetDoctor();
+              } else if (activeNight) {
+                switchNight(activeNight);
+              }
             }}
           >
             重开
@@ -1092,7 +1267,7 @@ export function WardProto() {
         onClose={() => setSelectedBed(null)}
       />
 
-      {briefingOpen && activeNight && state.outcome === "ONGOING" && (
+      {briefingOpen && activeNight && !customLevel && state.outcome === "ONGOING" && (
         <HandoverBriefing
           nightId={activeNight}
           nightTitle={levels[activeNight].title}
@@ -1106,13 +1281,30 @@ export function WardProto() {
       {activeNight && (
         <ArchiveBookModal
           state={state}
-          nightId={activeNight}
-          nightTitle={levels[activeNight].title}
-          nextNight={nextNightId(activeNight)}
+          nightId={customLevel ? "每日" : activeNight}
+          nightTitle={customLevel ? customLevel.title : levels[activeNight].title}
+          nextNight={customLevel ? null : nextNightId(activeNight)}
           winModalReady={winModalReady}
           loseModalReady={loseModalReady}
+          canUndo={undoStack.length > 0}
+          earnedStamps={earnedStamps}
+          onUndo={undoOneStep}
           onNextNight={(id) => switchNight(id)}
-          onReplay={() => switchNight(activeNight)}
+          onReplay={() => {
+            if (customLevel) {
+              const next = createInitialState(customLevel);
+              stateRef.current = next;
+              setState(next);
+              setUndoStack([]);
+              setTurnStartState(next);
+              setSelectedBed(null);
+              setWinModalReady(false);
+              setLoseModalReady(false);
+              engineRef.current?.resetDoctor();
+            } else {
+              switchNight(activeNight);
+            }
+          }}
           onExitMenu={exitToMenu}
         />
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { GameState } from "../core/types";
+import { STAMP_META, type NightStamp } from "../progress";
 import { buildReview } from "../ui/review";
 import { resolveTips } from "../ui/tips";
 import { playFoley } from "./foley";
@@ -12,6 +13,9 @@ interface ArchiveBookModalProps {
   nextNight: string | null;
   winModalReady: boolean;
   loseModalReady: boolean;
+  canUndo?: boolean;
+  earnedStamps?: NightStamp[];
+  onUndo?: () => void;
   onNextNight: (nextId: string) => void;
   onReplay: () => void;
   onExitMenu: () => void;
@@ -46,6 +50,9 @@ export function ArchiveBookModal({
   nextNight,
   winModalReady,
   loseModalReady,
+  canUndo,
+  earnedStamps,
+  onUndo,
   onNextNight,
   onReplay,
   onExitMenu,
@@ -163,6 +170,16 @@ export function ArchiveBookModal({
               </span>
             ))}
           </div>
+
+          {earnedStamps && earnedStamps.length > 0 && (
+            <div className="signoff-stamps" aria-label="本夜值班印章">
+              {earnedStamps.map((st) => (
+                <span key={st} className={`signoff-stamp-chip ${STAMP_META[st].tone}`}>
+                  {STAMP_META[st].label}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="archive-actions">
             {nextNight && (
@@ -335,6 +352,11 @@ export function ArchiveBookModal({
                         翻阅历史病案 ({tips.length}) →
                       </button>
                     )}
+                    {canUndo && onUndo && (
+                      <button type="button" className="archive-btn" onClick={onUndo}>
+                        撤销上一手
+                      </button>
+                    )}
                     <button type="button" className="archive-btn" onClick={onReplay}>
                       再值一班
                     </button>
@@ -433,6 +455,11 @@ export function ArchiveBookModal({
                             onClick={() => goToPage(pNum + 1)}
                           >
                             下一份病案 →
+                          </button>
+                        )}
+                        {canUndo && onUndo && (
+                          <button type="button" className="archive-btn" onClick={onUndo}>
+                            撤销上一手
                           </button>
                         )}
                         <button type="button" className="archive-btn" onClick={onReplay}>

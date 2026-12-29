@@ -27,10 +27,11 @@ cp "$MAIN/tsconfig.json" "$OSS/tsconfig.json"
 cp "$MAIN/vite.config.ts" "$OSS/vite.config.ts"
 cp "$MAIN/vitest.config.ts" "$OSS/vitest.config.ts"
 
-echo "→ 处理结构差异：src/game/progress.ts → src/progress.ts"
+echo "→ 处理结构差异：src/game/{progress,dailyShift}.ts → src/{progress,dailyShift}.ts"
 cp "$MAIN/src/game/progress.ts" "$OSS/src/progress.ts"
-sed -i.bak 's|from "../levels"|from "./levels"|' "$OSS/src/progress.ts"
-sed -i.bak 's|from "\.\./game/progress"|from "../progress"|g' "$OSS/src/proto/WardProto.tsx"
+cp "$MAIN/src/game/dailyShift.ts" "$OSS/src/dailyShift.ts"
+sed -i.bak 's|from "../levels"|from "./levels"|g; s|from "../core/|from "./core/|g; s|from "../solver"|from "./solver"|g' "$OSS/src/progress.ts" "$OSS/src/dailyShift.ts"
+sed -i.bak 's|from "\.\./game/progress"|from "../progress"|g; s|from "\.\./game/dailyShift"|from "../dailyShift"|g' "$OSS/src/proto/WardProto.tsx" "$OSS/src/proto/ArchiveBookModal.tsx"
 sed -i.bak 's|from "\.\./src/game/progress"|from "../src/progress"|' "$OSS/tests/progress.test.ts"
 find "$OSS/src" "$OSS/tests" -name "*.bak" -delete
 
